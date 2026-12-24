@@ -5,7 +5,7 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<title>Julian Lewis</title>
 		<meta name="description" content="Julian Lewis, co-founder and CTO at Idiom. Projects across hardware, firmware, backends and apps.">
-		<meta name="theme-color" content="#62b1d6">
+		<meta name="theme-color" content="#2c84c6">
 
 		<!-- Font Imports -->
 		<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,19 +22,16 @@
 	</head>
 
 	<body>
-		<!-- Fixed backdrop. data-from / data-to are where each layer's top edge sits (in % of the
-		     screen height) at the top and bottom of the page. A bigger difference looks closer. -->
-		<div class="backdrop" aria-hidden="true">
-			<div class="sky"></div>
-			<div class="layer" data-art="clouds" data-from="0" data-to="-22"></div>
-			<div class="layer" data-art="hills" data-from="66" data-to="14"></div>
-			<div class="layer fields" data-art="fields" data-from="92" data-to="36"></div>
-			<div class="layer mid" data-art="midCity" data-from="104" data-to="28"></div>
-			<div class="layer near" data-art="nearCity" data-from="124" data-to="32"></div>
+		<!-- The scene stays put while the text scrolls over it. Images come from tools/paint-scene.js. -->
+		<div class="scene" aria-hidden="true">
+			<div class="drift cirrus"></div>
+			<div class="drift bank"></div>
+			<div class="drift clouds"></div>
+			<div class="mountains"></div>
+			<canvas class="meadow"></canvas>
 		</div>
 
 		<header class="intro">
-			<div class="tower tower-top" data-art="towerTop" aria-hidden="true"></div>
 			<div class="intro-text">
 				<h1>Julian Lewis</h1>
 				<p class="headline">Co-founder and CTO at Idiom. I build things end to end: hardware, firmware, backends and apps.</p>
@@ -44,27 +41,17 @@
 
 		<main id="projects">
 			<h2 class="visually-hidden">Projects</h2>
-			<ul class="floors" id="floors"></ul>
+			<ul id="projects-list"></ul>
 		</main>
 
-		<div class="unit" aria-hidden="true"></div>
-
-		<footer>
-			<div class="lobby">
-				<div class="tower tower-base" data-art="towerBase" aria-hidden="true"></div>
-				<div class="street" data-art="street" aria-hidden="true"></div>
-			</div>
-			<div class="ground">
-				<div class="contact">
-					<h2>Contact</h2>
-					<p><a href="mailto:julianlewis2023@gmail.com">julianlewis2023@gmail.com</a></p>
-					<p><a href="https://github.com/ju-lewis" target="_blank" rel="noopener">github.com/ju-lewis</a></p>
-				</div>
-			</div>
+		<footer class="contact">
+			<h2>Contact</h2>
+			<p><a href="mailto:julianlewis2023@gmail.com">julianlewis2023@gmail.com</a></p>
+			<p><a href="https://github.com/ju-lewis" target="_blank" rel="noopener">github.com/ju-lewis</a></p>
 		</footer>
 
 		<script src="js/projects.js"></script>
-		<script src="js/scene.js"></script>
+		<script src="js/meadow.js"></script>
 		<script src="js/home.js"></script>
 	</body>
 </html>
