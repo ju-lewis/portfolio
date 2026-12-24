@@ -5,12 +5,12 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1">
 		<title>Julian Lewis</title>
 		<meta name="description" content="Julian Lewis, co-founder and CTO at Idiom. Projects across hardware, firmware, backends and apps.">
-		<meta name="theme-color" content="#62bfe0">
+		<meta name="theme-color" content="#62b1d6">
 
 		<!-- Font Imports -->
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400..800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=Nunito+Sans:opsz,wght@6..12,400..800&family=Outfit:wght@600;700&display=swap" rel="stylesheet">
 
 		<!-- Favicon Stuff -->
 		<link rel="apple-touch-icon" sizes="180x180" href="imgs/pfp-apple-touch.jpg">
@@ -25,7 +25,7 @@
 		<!-- Fixed backdrop. data-from / data-to are where each layer's top edge sits (in % of the
 		     screen height) at the top and bottom of the page. A bigger difference looks closer. -->
 		<div class="backdrop" aria-hidden="true">
-			<div class="sun"></div>
+			<div class="sky"></div>
 			<div class="layer" data-art="clouds" data-from="0" data-to="-22"></div>
 			<div class="layer" data-art="hills" data-from="66" data-to="14"></div>
 			<div class="layer fields" data-art="fields" data-from="92" data-to="36"></div>
@@ -38,10 +38,7 @@
 			<div class="intro-text">
 				<h1>Julian Lewis</h1>
 				<p class="headline">Co-founder and CTO at Idiom. I build things end to end: hardware, firmware, backends and apps.</p>
-				<a class="scroll-cue" href="#projects">
-					Projects
-					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.500 12.500 12 19l6.500-6.500"/></svg>
-				</a>
+				<a class="key scroll-cue" href="#projects"><i class="play down" aria-hidden="true"></i>Projects</a>
 			</div>
 		</header>
 
@@ -49,6 +46,8 @@
 			<h2 class="visually-hidden">Projects</h2>
 			<ul class="floors" id="floors"></ul>
 		</main>
+
+		<div class="unit" aria-hidden="true"></div>
 
 		<footer>
 			<div class="lobby">
