@@ -3,12 +3,14 @@
 	<head>
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1">
-		<title>ju.lewis</title>
+		<title>Julian Lewis</title>
+		<meta name="description" content="Julian Lewis, co-founder and CTO at Idiom. Projects across hardware, firmware, backends and apps.">
+		<meta name="theme-color" content="#62bfe0">
 
 		<!-- Font Imports -->
 		<link rel="preconnect" href="https://fonts.googleapis.com">
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-		<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+		<link href="https://fonts.googleapis.com/css2?family=Federo&family=Nunito+Sans:opsz,wght@6..12,400..800&family=Outfit:wght@700&display=swap" rel="stylesheet">
 
 		<!-- Favicon Stuff -->
 		<link rel="apple-touch-icon" sizes="180x180" href="imgs/pfp-apple-touch.jpg">
@@ -16,542 +18,55 @@
 		<link rel="icon" type="image/png" sizes="16x16" href="imgs/pfp-16x16.jpg">
 		<link rel="manifest" href="/site.webmanifest">
 
-		<style>
-			:root { --fg: #e6e6e6; --dim: #7a7a7a; --bg: #000; --accent: #7aa6da; }
-			* { box-sizing: border-box; }
-			html, body { margin: 0; height: 100%; overflow: hidden; }
-			body {
-				font: 17px/1.5 "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
-				color: var(--fg);
-				cursor: text;
-			}
-
-			/* monitor bezel */
-			.monitor {
-				position: relative; height: 100%;
-				padding: 32px 32px 64px;
-				background: linear-gradient(160deg, #ddd5c0, #b3ab95);
-				box-shadow: inset 0 2px 2px rgba(255,255,255,.7), inset 0 -6px 12px rgba(0,0,0,.25);
-			}
-			.badge {
-				position: absolute; left: 40px; bottom: 20px;
-				font-size: 12px; font-weight: 700; letter-spacing: .3em; color: #6e6754;
-				text-shadow: 0 1px 0 rgba(255,255,255,.5);
-			}
-			.led {
-				position: absolute; right: 44px; bottom: 26px;
-				width: 10px; height: 10px; border-radius: 50%;
-				background: #5f5; box-shadow: 0 0 8px #5f5;
-			}
-
-			/* the glass: rounded tube, scanlines, vignette, rolling band */
-			.glass {
-				position: relative; height: 100%; overflow: hidden;
-				border-radius: 22px / 26px;
-				background: var(--bg);
-				box-shadow: 0 0 0 4px #3b382f, 0 0 0 6px #8c8572;
-			}
-			.glass::before, .glass::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-			.glass::before {
-				background:
-					radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,.65) 100%),
-					repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 1px, transparent 1px 3px);
-			}
-			.glass::after {
-				height: 18%;
-				background: linear-gradient(to bottom, transparent, rgba(255,255,255,.05), transparent);
-				animation: roll 7s linear infinite;
-			}
-			@keyframes roll { from { transform: translateY(-100%); } to { transform: translateY(600%); } }
-			#screen {
-				height: 100%; overflow-y: auto; padding: 20px 24px;
-				text-shadow: 0 0 4px rgba(230,230,230,.35);
-				scrollbar-width: none;
-			}
-			#screen::-webkit-scrollbar { display: none; }
-
-			@media (max-width: 600px) {
-				body { font-size: 14px; }
-				.monitor { padding: 14px 14px 40px; }
-				.badge { left: 20px; bottom: 12px; }
-				.led { right: 22px; bottom: 16px; }
-				#screen { padding: 12px; }
-			}
-			::selection { background: var(--fg); color: var(--bg); }
-			a { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
-			a:hover { background: var(--fg); color: var(--bg); }
-			b { font-weight: 700; color: #fff; }
-			.dim { color: var(--dim); }
-			.line { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.5em; }
-
-			/* fastfetch */
-			.fastfetch { display: flex; flex-wrap: wrap; gap: 3ch; margin: .5em 0 1em; align-items: flex-start; }
-			.fastfetch img {
-				width: 300px; max-width: 100%;
-				border: 1px solid var(--fg);
-				animation: scan .35s steps(8) both;
-			}
-			@keyframes scan { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-			.fastfetch .k { color: var(--accent); font-weight: 700; }
-			.blocks span { display: inline-block; width: 3ch; height: 1.2em; }
-
-			/* ls */
-			.ls span { margin-right: 3ch; }
-
-			/* help */
-			.help { margin-bottom: 1em; }
-			.help .cmd { display: inline-block; width: 14ch; }
-
-			/* live prompt */
-			#live { position: relative; }
-			#cur { animation: blink 1s steps(1) infinite; outline: 1px solid var(--fg); outline-offset: -1px; }
-			body:focus-within #cur { background: var(--fg); color: var(--bg); }
-			@keyframes blink { 50% { background: transparent; color: var(--fg); outline-color: transparent; } }
-			#in {
-				position: absolute; left: 0; top: 0; width: 1px; height: 1px;
-				opacity: 0; border: 0; padding: 0; font-size: 16px; /* 16px stops iOS zoom-on-focus */
-			}
-
-			/* floating windows: late-90s GUI style. Sits above the scanlines so it stays crisp. */
-			#desk { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
-			.win {
-				--bevel-out: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff;
-				--bevel-in: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #0a0a0a, inset -2px -2px #dfdfdf;
-				position: absolute; pointer-events: auto; cursor: default;
-				display: flex; flex-direction: column;
-				width: min(820px, 94%); height: min(660px, calc(100% - 40px)); padding: 3px;
-				resize: both; overflow: hidden; min-width: 280px; min-height: 160px;
-				background: #c0c0c0; color: #000;
-				box-shadow: var(--bevel-out), 2px 2px 10px rgba(0,0,0,.5);
-				font: 14px/1.5 Tahoma, Verdana, "Segoe UI", Arial, sans-serif;
-			}
-			.win .bar {
-				display: flex; align-items: center; justify-content: space-between;
-				flex: none; height: 24px; padding: 0 3px 0 6px;
-				background: linear-gradient(90deg, #000080, #1084d0); color: #fff;
-				font-weight: 700; cursor: grab; touch-action: none; user-select: none;
-			}
-			.win.inactive .bar { background: linear-gradient(90deg, #808080, #b5b5b5); color: #d4d0c8; }
-			.win .bar:active { cursor: grabbing; }
-			.win button, .win .btn {
-				background: #c0c0c0; color: #000; border: 0; box-shadow: var(--bevel-out);
-				font: inherit; cursor: pointer;
-			}
-			.win button:active, .win .btn:active { box-shadow: var(--bevel-in); }
-			.win .close { width: 18px; height: 16px; padding: 0 0 2px; font: 700 14px/1 Arial, sans-serif; }
-			.win .body { flex: 1; overflow-y: auto; padding: 12px 12px 4px; scrollbar-color: #a0a0a0 #dfdfdf; }
-			.win .head { display: flex; align-items: center; gap: 14px; margin: 0 2px 14px; }
-			.win .logo {
-				flex: none; width: 64px; height: 64px; object-fit: contain;
-				background: #fff; box-shadow: var(--bevel-in); padding: 4px;
-				display: grid; place-items: center; font: 700 32px Georgia, serif; color: #000080;
-			}
-			.win h2 { margin: 0; font-size: 22px; }
-			.win .tagline { margin: 2px 0 0; color: #333; }
-			.win fieldset {
-				margin: 0 0 14px; padding: 8px 14px 12px;
-				border: 1px solid #808080; box-shadow: 1px 1px #fff, inset 1px 1px #fff;
-			}
-			.win legend { padding: 0 4px; font-weight: 700; }
-			.win fieldset p { margin: 0 0 10px; }
-			.win fieldset p:last-child { margin: 0; }
-			.win dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 20px; margin: 0; }
-			.win dt { font-weight: 700; }
-			.win dd { margin: 0; }
-			.win .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; align-items: start; }
-			.win figure { margin: 0; }
-			.win figure img {
-				display: block; width: 100%; height: auto;
-				background: #fff; box-shadow: var(--bevel-in); padding: 2px;
-			}
-			.win figcaption { margin-top: 4px; font-size: 12px; text-align: center; }
-			.win a { color: #00e; }
-			.win a:hover { background: none; color: #00e; }
-			.win .status { flex: none; display: flex; gap: 2px; margin-top: 2px; font-size: 12px; }
-			.win .status span { box-shadow: inset 1px 1px #808080, inset -1px -1px #fff; padding: 1px 6px; }
-			.win .status span:first-child { flex: 1; }
-
-			@media (prefers-reduced-motion: reduce) {
-				.fastfetch img, #cur, .glass::after { animation: none; }
-			}
-		</style>
+		<link href="css/home.css" rel="stylesheet">
 	</head>
 
 	<body>
-		<div class="monitor">
-			<div class="glass">
-				<div id="screen">
-					<main id="out" aria-live="polite"></main>
-					<div id="live" class="line" hidden><span id="ps"></span> <span id="before"></span><span id="cur"> </span><span id="after"></span><input id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Terminal input"></div>
-				</div>
-				<div id="desk"></div>
-			</div>
-			<span class="badge" aria-hidden="true">JL&middot;1998</span>
-			<span class="led" aria-hidden="true"></span>
+		<!-- Fixed backdrop. data-from / data-to are where each layer's top edge sits (in % of the
+		     screen height) at the top and bottom of the page. A bigger difference looks closer. -->
+		<div class="backdrop" aria-hidden="true">
+			<div class="sun"></div>
+			<div class="layer" data-art="clouds" data-from="0" data-to="-22"></div>
+			<div class="layer airship" data-art="airship" data-from="56" data-to="6"></div>
+			<div class="layer" data-art="hills" data-from="66" data-to="14"></div>
+			<div class="layer fields" data-art="fields" data-from="92" data-to="36"></div>
+			<div class="layer mid" data-art="midCity" data-from="104" data-to="28"></div>
+			<div class="layer near" data-art="nearCity" data-from="124" data-to="32"></div>
 		</div>
 
-		<script>
-			// Project windows. Strings are HTML. `logo` is an image path (null shows the first letter);
-			// `photos` is a list of { src, caption }; an empty list hides the Photos section.
-			const PROJECTS = {
-				ilybyidiom: {
-					title: 'ILY by Idiom', url: 'https://idiom.technology', logo: 'imgs/ily-logo.png',
-					tagline: 'The personal alarm re-imagined.',
-                    overview: `<p>ILY is a modern re-imagining of a personal alarm, designed to support independent living 
-                        for older Australians living in isolation at home.</p>
+		<header class="intro">
+			<div class="tower tower-top" data-art="towerTop" aria-hidden="true"></div>
+			<div class="intro-text">
+				<h1>Julian Lewis</h1>
+				<p class="headline">Co-founder and CTO at Idiom. I build things end to end: hardware, firmware, backends and apps.</p>
+				<a class="scroll-cue" href="#projects">
+					Projects
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v15M5.500 12.500 12 19l6.500-6.500"/></svg>
+				</a>
+			</div>
+		</header>
 
-                        <p>ILY takes form in two parts, a smart-speaker charging dock and a personal alarm pendant (which acts as a remote 
-                        for the dock). The pendant provides a layer of physical safety, allowing the wearer to quickly call their emergency
-                        contacts when they need help, as well as providing a familiar method to interact with the dock. </p>
+		<main id="projects">
+			<h2 class="visually-hidden">Projects</h2>
+			<ul class="floors" id="floors"></ul>
+		</main>
 
-                        <p>The ILY dock is a voice assistant designed from the ground up as a care companion and support tool. 
-                        It enables easy communication to friends and family, scheduling and communicating the completion of reminders, and 
-                        other daily activities like asking questions, listening to audiobooks, and more.</p>`,
-					details: { Role: 'Co-founder, CTO', Type: 'Hardware + Mobile app + Internal web tools', Stack: 'FreeRTOS (C++), Rust (Axum framework), React Native (typescript)', Status: 'Pre-orders open', Year: '2026-ongoing' },
-					photos: [
-						{ src: 'imgs/ily1.webp', caption: 'ILY Pendant and Dock' },
-						{ src: 'imgs/ily2.webp', caption: 'Worn on the wrist' },
-						{ src: 'imgs/ily3.webp', caption: 'ILY Pendant' },
-						{ src: 'imgs/ily4.webp', caption: 'Made for everyday life' },
-					],
-				},
-				startbase: {
-					title: 'Startbase', url: 'https://startbase.site', logo: null,
-					tagline: 'CRM and booking platform for small businesses.',
-					overview: `<p>Startbase gives small businesses one place to run the day-to-day: bookings, reminders,
-						Google reviews and ad campaigns, with an overview dashboard showing how the business is tracking.</p>
-						<p>TODO: why you built it, who uses it, what you learned.</p>`,
-					details: { Role: 'TODO', Type: 'Web app', Stack: 'TODO', Status: 'TODO', Year: '2024' },
-					photos: [
-						{ src: 'imgs/startbase1.png', caption: 'Overview dashboard' },
-						{ src: 'imgs/startbase2.png', caption: 'TODO caption' },
-					],
-				},
-				lai: {
-					title: 'Lai', url: 'https://apps.apple.com/au/app/lai/id6751134068', logo: 'imgs/lai-logo.webp',
-					tagline: 'Save social media posts to a map.',
-					overview: `<p>Lai saves posts from social media onto a map, so you can browse saved content by place
-						instead of scrolling through an endless list.</p>
-						<p>Lai pulls metadata from links (information from a webpage link, social media post information APIs, etc.) 
-                        to form an estimate for the location (e.g. a particular cafe or tourist destination) depicted in a post.</p>`,
-					details: { Role: 'Backend lead', Type: 'Mobile app', Stack: 'React Native frontend, Bun (Typescript) backend, AWS EC2 hosting, MariaDB', Status: 'Released, service discountinued' },
-					photos: [
-						{ src: 'imgs/lai1.webp', caption: 'Share a post to Lai' },
-						{ src: 'imgs/lai2.webp', caption: 'Saved posts pinned to a map, with filters' },
-					],
-				},
-				microqwen: {
-					title: 'MicroQwen', url: 'https://github.com/ju-lewis/MicroQwen', logo: null,
-					tagline: 'Qwen2.5 0.5B inference, from scratch in C.',
-					overview: `<p>A simple inference engine for the Qwen2.5 0.5B language model, written from scratch in C.</p>
-						<p>TODO: more detail.</p>`,
-					details: { Type: 'Inference engine', Stack: 'C', Status: 'TODO' },
-					photos: [],
-				},
-				helium: {
-					title: 'Helium', url: 'https://github.com/ju-lewis/helium', logo: null,
-					tagline: 'A small HTTP server library in Rust.',
-					overview: `<p>A small and simple HTTP server library written in Rust.</p>
-						<p>TODO: more detail.</p>`,
-					details: { Type: 'Library', Stack: 'Rust', Status: 'TODO' },
-					photos: [],
-				},
-				postrax: {
-					title: 'PosTrax', url: 'https://postrax.com.au/', logo: null,
-					tagline: 'Automatic scoring for yacht racing.',
-					overview: `<p>PosTrax automatically scores yacht races using a custom RTK GNSS system.</p>
-						<p>TODO: more detail.</p>`,
-					details: { Role: 'TODO', Type: 'Hardware + software', Stack: 'RTK GNSS, TODO', Status: 'TODO' },
-					photos: [],
-				},
-				playground: {
-					title: 'Playground', url: 'experiments.html', logo: null,
-					tagline: 'Small web-native experiments.',
-					overview: `<p>A collection of small web-native projects I've worked on.</p>`,
-					details: { Type: 'Web experiments', Stack: 'HTML, CSS, JS' },
-					photos: [],
-				},
-			};
+		<footer>
+			<div class="lobby">
+				<div class="tower tower-base" data-art="towerBase" aria-hidden="true"></div>
+				<div class="street" data-art="street" aria-hidden="true"></div>
+			</div>
+			<div class="ground">
+				<div class="contact">
+					<h2>Contact</h2>
+					<p><a href="mailto:julianlewis2023@gmail.com">julianlewis2023@gmail.com</a></p>
+					<p><a href="https://github.com/ju-lewis" target="_blank" rel="noopener">github.com/ju-lewis</a></p>
+				</div>
+			</div>
+		</footer>
 
-			const FS = {
-				projects: Object.fromEntries(Object.entries(PROJECTS).map(([k, p]) => [k, p.url])),
-				contact: {
-					email: 'mailto:julianlewis2023@gmail.com',
-					github: 'https://github.com/ju-lewis',
-				},
-			};
-
-			const out = document.getElementById('out');
-			const live = document.getElementById('live');
-			const input = document.getElementById('in');
-			const $ = id => document.getElementById(id);
-			const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-			let skip = false; // set by Tab/Space during the intro
-			const sleep = ms => new Promise(r => setTimeout(r, reduce || skip ? 0 : ms));
-			const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-			const screen = document.getElementById('screen');
-			const scroll = () => { screen.scrollTop = screen.scrollHeight; };
-
-			let cwd = [];
-			const history = [];
-			let hIdx = 0;
-
-			const ps = () => `<b>julian@ju.lewis</b>:<b>~${esc(cwd.map(p => '/' + p).join(''))}</b>$`;
-
-			function print(html, cls = 'line') {
-				const el = document.createElement('div');
-				el.className = cls;
-				el.innerHTML = html;
-				out.append(el);
-				scroll();
-				return el;
-			}
-
-			// Resolve a path against cwd. Returns [parts, node]; node is undefined if missing.
-			function resolve(path) {
-				const parts = /^[~/]/.test(path) ? [] : [...cwd];
-				for (const p of path.replace(/^~/, '').split('/')) {
-					if (!p || p === '.') continue;
-					if (p === '..') parts.pop(); else parts.push(p);
-				}
-				let node = FS;
-				for (const p of parts) {
-					if (typeof node !== 'object' || !Object.hasOwn(node, p)) return [parts, undefined];
-					node = node[p];
-				}
-				return [parts, node];
-			}
-
-			const entry = (name, node) => typeof node === 'object'
-				? `<span><b>${esc(name)}/</b></span>`
-				: Object.hasOwn(PROJECTS, name)
-					? `<span><a href="${node}" data-win="${esc(name)}">${esc(name)}</a></span>`
-					: `<span><a href="${node}" target="_blank" rel="noopener">${esc(name)}</a></span>`;
-
-			// Floating, draggable project windows.
-			const desk = document.getElementById('desk');
-			let topZ = 0, opened = 0;
-
-			function openWin(name) {
-				let w = document.getElementById('win-' + name);
-				if (!w) {
-					const p = PROJECTS[name];
-					w = document.createElement('section');
-					w.className = 'win';
-					w.id = 'win-' + name;
-					w.setAttribute('role', 'dialog');
-					w.setAttribute('aria-label', p.title);
-					const host = new URL(p.url, location.href).host || p.url;
-					w.innerHTML =
-						`<div class="bar"><span class="title">${esc(p.title)}</span><button class="close" aria-label="Close ${esc(p.title)}">&times;</button></div>` +
-						`<div class="body">` +
-						`<header class="head">${p.logo ? `<img class="logo" src="${p.logo}" alt="">` : `<div class="logo" aria-hidden="true">${esc(p.title[0])}</div>`}` +
-						`<div><h2>${esc(p.title)}</h2><p class="tagline">${p.tagline}</p></div></header>` +
-						`<fieldset><legend>Overview</legend>${p.overview}</fieldset>` +
-						`<fieldset><legend>Details</legend><dl>${Object.entries(p.details).map(([k, v]) => `<dt>${k}:</dt><dd>${v}</dd>`).join('')}</dl></fieldset>` +
-						(p.photos.length ? `<fieldset><legend>Photos</legend><div class="photos">${p.photos.map(ph =>
-							`<figure><a href="${ph.src}" target="_blank" rel="noopener"><img src="${ph.src}" alt="${esc(ph.caption)}" loading="lazy"></a><figcaption>${ph.caption}</figcaption></figure>`).join('')}</div></fieldset>` : '') +
-						`</div>` +
-						`<div class="status"><span>&#128279; <a href="${p.url}" target="_blank" rel="noopener">${esc(host)}</a></span><span>${esc(p.details.Type || '')}</span></div>`;
-					w.querySelector('.close').onclick = () => w.remove();
-					w.addEventListener('pointerdown', () => focusWin(w));
-					draggable(w);
-					desk.append(w);
-					const off = (opened++ % 6) * 24;
-					place(w, (desk.clientWidth - w.offsetWidth) / 2 + off - 60, 20 + off);
-				}
-				focusWin(w);
-			}
-
-			function focusWin(w) {
-				w.style.zIndex = ++topZ;
-				for (const x of desk.children) x.classList.toggle('inactive', x !== w);
-			}
-
-			// Keep at least the title bar grabbable on screen.
-			function place(w, x, y) {
-				const minVis = 60;
-				w.style.left = Math.min(Math.max(x, minVis - w.offsetWidth), desk.clientWidth - minVis) + 'px';
-				w.style.top = Math.min(Math.max(y, 0), desk.clientHeight - 30) + 'px';
-			}
-
-			function draggable(w) {
-				const bar = w.querySelector('.bar');
-				bar.addEventListener('pointerdown', e => {
-					if (e.target.closest('button')) return;
-					e.preventDefault();
-					bar.setPointerCapture(e.pointerId);
-					const dx = e.clientX - w.offsetLeft, dy = e.clientY - w.offsetTop;
-					const move = e => place(w, e.clientX - dx, e.clientY - dy);
-					const stop = () => {
-						bar.removeEventListener('pointermove', move);
-						bar.removeEventListener('pointerup', stop);
-						bar.removeEventListener('pointercancel', stop);
-					};
-					bar.addEventListener('pointermove', move);
-					bar.addEventListener('pointerup', stop);
-					bar.addEventListener('pointercancel', stop);
-				});
-			}
-
-			const commands = {
-				help() {
-					print(
-						`ju.lewis: the personal site of Julian Lewis. Look around with the commands below.\n\n` +
-						`<span class="cmd">help</span><span class="dim">show this message</span>\n` +
-						`<span class="cmd">ls [dir]</span><span class="dim">list directory contents (click files to open)</span>\n` +
-						`<span class="cmd">cd [dir]</span><span class="dim">change directory</span>\n` +
-						`<span class="cmd">fastfetch</span><span class="dim">show system (well, my) info</span>\n` +
-						`<span class="cmd">clear</span><span class="dim">clear the screen (or Ctrl+L)</span>\n\n` +
-						`<span class="dim">Underlined items are clickable. Tab completes, Up/Down cycles history.</span>`,
-						'line help'
-					);
-				},
-				ls(path = '.') {
-					const [, node] = resolve(path);
-					if (node === undefined) return print(`ls: cannot access '${esc(path)}': No such file or directory`);
-					if (typeof node !== 'object') return print(entry(path, node), 'line ls');
-					print(Object.entries(node).map(([k, v]) => entry(k, v)).join(''), 'line ls');
-				},
-				cd(path = '~') {
-					const [parts, node] = resolve(path);
-					if (node === undefined) return print(`cd: no such file or directory: ${esc(path)}`);
-					if (typeof node !== 'object') return print(`cd: not a directory: ${esc(path)}`);
-					cwd = parts;
-				},
-				clear() { out.innerHTML = ''; },
-				async fastfetch() {
-					const info = [
-						`<span class="k">julian</span>@<span class="k">ju.lewis</span>`,
-						'─'.repeat(15),
-						['Name', 'Julian Lewis'],
-						['Role', 'Founder, CTO @ Idiom'],
-						['Location', 'Melbourne, AU'],
-						['Education', 'BSci - Comp sci major'],
-						['Also', 'Ex-FSAE Electrical Engineer'],
-						['Projects', 'ILY by Idiom, Lai, PosTrax, MicroQwen, other assorted stuff :)'],
-						['GitHub', '<a href="https://github.com/ju-lewis" target="_blank" rel="noopener">ju-lewis</a>'],
-						['Email', '<a href="mailto:julianlewis2023@gmail.com">julianlewis2023@gmail.com</a>'],
-						['Shell', 'jlsh 1.0'],
-						'',
-						// Tomorrow Night ANSI palette: normal row, then bright row.
-						...[['#1d1f21', '#cc6666', '#b5bd68', '#f0c674', '#81a2be', '#b294bb', '#8abeb7', '#c5c8c6'],
-							['#666666', '#d54e53', '#b9ca4a', '#e7c547', '#7aa6da', '#c397d8', '#70c0b1', '#eaeaea']]
-							.map(row => `<span class="blocks">${row.map(c => `<span style="background:${c}"></span>`).join('')}</span>`),
-					];
-					const box = print('<img src="imgs/new-car.jpg" alt="Julian Lewis"><div class="info"></div>', 'fastfetch');
-					const col = box.querySelector('.info');
-					for (const l of info) {
-						await sleep(30);
-						const d = document.createElement('div');
-						d.className = 'line';
-						d.innerHTML = Array.isArray(l) ? `<span class="k">${l[0]}</span>: ${l[1]}` : l;
-						col.append(d);
-						scroll();
-					}
-				},
-			};
-
-			async function run(line) {
-				const [cmd, ...args] = line.trim().split(/\s+/);
-				if (!cmd) return;
-				if (!Object.hasOwn(commands, cmd)) return print(`${esc(cmd)}: command not found. Try 'help'.`);
-				await commands[cmd](...args);
-			}
-
-			// Type a command into a fake prompt, then run it (intro only).
-			async function autoType(cmd) {
-				const el = print(`${ps()} <span></span>`);
-				const span = el.querySelector('span:last-child');
-				await sleep(400);
-				for (const c of cmd) { span.textContent += c; await sleep(70); }
-				await sleep(250);
-				await run(cmd);
-			}
-
-			// Bash-style tab completion: commands for the first word, FS paths after.
-			function complete() {
-				const v = input.value;
-				const i = v.lastIndexOf(' ') + 1;
-				const word = v.slice(i);
-				let base = '', opts;
-				if (!v.slice(0, i).trim()) {
-					opts = Object.keys(commands).filter(c => c.startsWith(word)).map(c => c + ' ');
-				} else {
-					base = word.slice(0, word.lastIndexOf('/') + 1);
-					const [, node] = resolve(base || '.');
-					if (typeof node !== 'object') return;
-					opts = Object.entries(node)
-						.filter(([k]) => k.startsWith(word.slice(base.length)))
-						.map(([k, n]) => base + k + (typeof n === 'object' ? '/' : ' '));
-				}
-				if (!opts.length) return;
-				let common = opts[0];
-				for (const o of opts) while (!o.startsWith(common)) common = common.slice(0, -1);
-				if (common.length > word.length) {
-					input.value = v.slice(0, i) + common;
-					return render();
-				}
-				// Ambiguous: list the options like bash does, keep the line.
-				print(`${ps()} ${esc(v)}`);
-				print(opts.map(o => `<span>${esc(o.slice(base.length).trim())}</span>`).join(''), 'line ls');
-				render();
-			}
-
-			function render() {
-				const v = input.value, i = input.selectionStart ?? v.length;
-				$('ps').innerHTML = ps();
-				$('before').textContent = v.slice(0, i);
-				$('cur').textContent = v[i] || ' ';
-				$('after').textContent = v.slice(i + 1);
-				scroll();
-			}
-
-			input.addEventListener('input', render);
-			input.addEventListener('keyup', render);
-			input.addEventListener('keydown', async e => {
-				if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-					e.preventDefault();
-					hIdx = Math.max(0, Math.min(history.length, hIdx + (e.key === 'ArrowUp' ? -1 : 1)));
-					input.value = history[hIdx] ?? '';
-					return render();
-				}
-				if (e.key === 'Tab') { e.preventDefault(); return complete(); }
-				if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); return commands.clear(); }
-				if (e.key !== 'Enter') return;
-				const line = input.value;
-				input.value = '';
-				print(`${ps()} ${esc(line)}`);
-				if (line.trim()) hIdx = history.push(line);
-				live.hidden = true;
-				await run(line);
-				live.hidden = false;
-				render();
-				input.focus();
-			});
-
-			// Click anywhere to focus the prompt, unless selecting text or clicking a link.
-			document.addEventListener('click', e => {
-				const win = e.target.closest('[data-win]');
-				if (win) { e.preventDefault(); return openWin(win.dataset.win); }
-				if (!live.hidden && !e.target.closest('a, .win') && !getSelection().toString()) input.focus();
-			});
-
-			const skipIntro = e => {
-				if (e.key === 'Tab' || e.key === ' ') { e.preventDefault(); skip = true; }
-			};
-			document.addEventListener('keydown', skipIntro);
-
-			(async () => {
-				await autoType('fastfetch');
-				await autoType('help');
-                await autoType('cd projects');
-                await autoType('ls');
-				document.removeEventListener('keydown', skipIntro);
-				live.hidden = false;
-				render();
-				input.focus();
-			})();
-		</script>
+		<script src="js/projects.js"></script>
+		<script src="js/scene.js"></script>
+		<script src="js/home.js"></script>
 	</body>
 </html>
