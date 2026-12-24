@@ -29,56 +29,49 @@ const Scene = (() => {
 	}
 
 	const BASE = {
-		wall: '#f1f0df', wallWarm: '#ecd9b0', shade: '#b9c8b8', trim: '#fffdf0',
-		glass: '#3f9c9c', glassLit: '#a9e0d2', glassDark: '#1f6470',
-		leafDark: '#17573f', leaf: '#2f8a4a', leafLight: '#8cc63f',
-		solar: '#203a86', wood: '#8a5a34', bloom: '#ff8f6b',
+		wall: '#e6e8e3', wallWarm: '#d8cdb9', shade: '#8fa3a6', trim: '#f7f6ef',
+		glass: '#5d8794', glassLit: '#b5d0d4', steel: '#46565a',
+		leafDark: '#234a35', leaf: '#3f7443', leafLight: '#86a552',
+		solar: '#22314f', wood: '#a8754a', trunk: '#66503f',
 	};
 	const HAZE = '#cfe9d6';
 	// The further away a layer is, the more its colours fade into the haze.
 	const palette = haze => Object.fromEntries(Object.entries(BASE).map(([k, v]) => [k, mix(v, HAZE, haze)]));
 
 	// ---------- plants ----------
-	// A hedge/canopy: three passes of discs, the lighter ones shifted towards the sun.
-	function foliage(r, x, y, w, size, p) {
-		const count = Math.max(2, Math.round(w / (size * 0.75)));
-		let dark = '', mid = '', light = '';
-		for (let i = 0; i < count; i++) {
-			const cx = x + (w * (i + 0.5)) / count, cy = y - size * between(r, 0.1, 0.6), s = size * between(r, 0.6, 1);
-			dark += disc(cx, cy, s);
-			mid += disc(cx + s * 0.16, cy - s * 0.16, s * 0.76);
-			light += disc(cx + s * 0.42, cy - s * 0.42, s * 0.3) + disc(cx + s * 0.02, cy - s * 0.55, s * 0.17);
-		}
-		return path(dark, p.leafDark) + path(mid, p.leaf) + path(light, p.leafLight);
-	}
-
-	function flowers(r, x, y, w, size, p) {
+	// Planting built from lots of small leaf clumps; the lighter ones sit towards the sun.
+	function clumps(r, count, size, place) {
 		let d = '';
-		for (let i = 0; i < w / 16; i++) d += disc(x + r() * w, y - r() * size, between(r, 2, 3.6));
-		return path(d, p.bloom);
+		for (let i = 0; i < count; i++) { const [x, y] = place(); d += disc(x, y, size * between(r, 0.6, 1.2)); }
+		return d;
 	}
 
-	// Hanging strands, drawn as round-dotted strokes so they read as leaves.
-	function vines(r, x, y, w, len, p, size = 7) {
-		let a = '', b = '';
-		for (let cx = x + size / 2; cx < x + w; cx += size * between(r, 0.8, 1.9)) {
-			const l = len * (0.15 + 0.85 * r() * r());
-			const d = `M${n(cx)} ${n(y)}q${n(between(r, -size, size))} ${n(l / 2)} 0 ${n(l)}`;
-			if (r() < 0.6) a += d; else b += d;
-		}
-		const st = (c, s) => `stroke="${c}" stroke-width="${s}" stroke-dasharray="0 ${n(s * 0.8)}" stroke-linecap="round"`;
-		return path(a, 'none', st(p.leafDark, size)) + path(b, 'none', st(p.leaf, size * 0.85));
+	function foliage(r, x, y, w, size, p) {
+		const k = (w / size) * (size < 12 ? 1.6 : 4);
+		const at = (lo, hi, dx) => () => [x + w * r() + dx, y - size * between(r, lo, hi)];
+		return path(clumps(r, Math.max(2, w / size * 1.6), size * 0.55, at(0, 0.5, 0)), p.leafDark) +
+			path(clumps(r, k, size * 0.27, at(0.1, 1.1, 0)), p.leaf) +
+			path(clumps(r, k * 0.5, size * 0.17, at(0.5, 1.25, size * 0.15)), p.leafLight);
+	}
+
+	function crown(r, cx, cy, rx, ry, p) {
+		const at = (dx, dy, k) => () => {
+			const a = r() * Math.PI * 2, q = Math.sqrt(r()) * k;
+			return [cx + rx * (dx + q * Math.cos(a)), cy + ry * (dy + q * Math.sin(a))];
+		};
+		return path(clumps(r, 34, rx * 0.24, at(0, 0.04, 0.84)), p.leafDark) +
+			path(clumps(r, 52, rx * 0.13, at(0.06, -0.06, 0.9)), p.leaf) +
+			path(clumps(r, 40, rx * 0.075, at(0.2, -0.26, 0.72)), p.leafLight);
 	}
 
 	function tree(r, x, y, h, p) {
-		const s = h * 0.24;
-		return path(`M${n(x - h * 0.035)} ${n(y)}Q${n(x)} ${n(y - h * 0.4)} ${n(x - h * 0.14)} ${n(y - h * 0.62)}L${n(x)} ${n(y - h * 0.5)}L${n(x + h * 0.14)} ${n(y - h * 0.66)}Q${n(x + h * 0.02)} ${n(y - h * 0.35)} ${n(x + h * 0.045)} ${n(y)}Z`, p.wood) +
-			foliage(r, x - h * 0.34, y - h * 0.52, h * 0.68, s, p) + foliage(r, x - h * 0.2, y - h * 0.72, h * 0.4, s, p);
+		const t = h * 0.022, lean = h * between(r, -0.04, 0.04);
+		return path(`M${n(x - t)} ${n(y)}L${n(x + lean - t * 0.6)} ${n(y - h * 0.6)}h${n(t * 1.2)}L${n(x + t)} ${n(y)}z`, p.trunk) +
+			path(`M${n(x + lean * 0.5)} ${n(y - h * 0.3)}l${n(-h * 0.13)} ${n(-h * 0.2)}M${n(x + lean * 0.6)} ${n(y - h * 0.36)}l${n(h * 0.14)} ${n(-h * 0.2)}`, 'none', `stroke="${p.trunk}" stroke-width="${n(t)}"`) +
+			crown(r, x + lean, y - h * 0.66, h * between(r, 0.24, 0.31), h * 0.34, p);
 	}
 
-	const poplar = (x, y, h, p) =>
-		`<ellipse cx="${n(x)}" cy="${n(y - h / 2)}" rx="${n(h * 0.17)}" ry="${n(h / 2)}" fill="${p.leafDark}"/>` +
-		`<ellipse cx="${n(x + h * 0.045)}" cy="${n(y - h / 2)}" rx="${n(h * 0.1)}" ry="${n(h * 0.42)}" fill="${p.leaf}"/>`;
+	const poplar = (r, x, y, h, p) => crown(r, x, y - h / 2, h * 0.15, h / 2, p);
 
 	function person(x, y, h, shirt, skin) {
 		return rect(x - h * 0.09, y - h * 0.42, h * 0.18, h * 0.42, '#26415a', `rx="${n(h * 0.06)}"`) +
@@ -87,82 +80,74 @@ const Scene = (() => {
 	}
 
 	// ---------- small city buildings ----------
-	const FLOOR = 21;
+	const FLOOR = 18;
 
-	function windows(r, x, y, w, h, p) {
-		let glass = '', lit = '';
-		const cols = Math.max(2, Math.round(w / 15)), cw = w / cols;
-		for (let fy = y + 7; fy + 12 < y + h; fy += FLOOR)
-			for (let i = 0; i < cols; i++) {
-				const d = `M${n(x + i * cw + cw * 0.2)} ${n(fy + 12)}v-8q0 -4 ${n(cw * 0.3)} -4t${n(cw * 0.3)} 4v8z`;
-				if (r() < 0.24) lit += d; else glass += d;
+	// Body with a shaded left side, ribbon windows and slab edges.
+	function block(r, x, y, w, h, p, wall) {
+		const side = w * 0.24;
+		let glass = '', lit = '', mullions = '';
+		for (let fy = y + 6; fy + 11 < y + h; fy += FLOOR) {
+			glass += `M${n(x + 3)} ${n(fy)}h${n(w - 6)}v10h${n(6 - w)}z`;
+			for (let wx = x + 6; wx < x + w - 10; wx += 9) {
+				mullions += `M${n(wx)} ${n(fy)}v10`;
+				if (r() < 0.2) lit += `M${n(wx)} ${n(fy)}h9v10h-9z`;
 			}
-		return path(glass, p.glass) + path(lit, p.glassLit);
+		}
+		return rect(x, y, w, h, wall) + path(glass, p.glass) + path(lit, p.glassLit) +
+			path(mullions, 'none', `stroke="${wall}" stroke-width="1.300"`) +
+			rect(x, y, side, h, p.shade, 'opacity=".5"') + rect(x - 1.500, y - 2, w + 3, 4, p.trim);
 	}
 
 	function solarRoof(x, y, w, p) {
 		let out = '';
-		for (let i = 0; i + 26 <= w; i += 30)
-			out += path(`M${n(x + i)} ${n(y)}l7 -14h19l-7 14z`, p.solar) +
-				path(`M${n(x + i + 3.5)} ${n(y - 7)}h19M${n(x + i + 9.5)} ${n(y)}l7 -14`, 'none', `stroke="${p.glassLit}" stroke-width=".8" opacity=".6"`);
+		for (let i = 0; i + 16 <= w; i += 19)
+			out += path(`M${n(x + i)} ${n(y - 2)}l14 -7v1.500l-12 7z`, p.solar) + path(`M${n(x + i + 12)} ${n(y - 2)}v-5`, 'none', `stroke="${p.steel}" stroke-width="1"`);
 		return out;
 	}
 
-	const body = (x, y, w, h, p, wall, round = 6) =>
-		`<path d="M${n(x)} ${n(y + h)}V${n(y + round)}q0 ${-round} ${round} ${-round}h${n(w - 2 * round)}q${round} 0 ${round} ${round}V${n(y + h)}z" fill="${wall}"/>` +
-		rect(x, y + round, w * 0.2, h - round, p.shade, 'opacity=".75"');
-
 	const BUILDINGS = {
 		terraced(r, x, base, w, h, p) {
-			let out = '', y = base, cur = w, cx = x;
-			const steps = 3 + Math.floor(r() * 2), sh = h / steps, wall = pick(r, [p.wall, p.wallWarm]);
+			let out = '', y = base, cur = w;
+			const wall = pick(r, [p.wall, p.wallWarm]), steps = 3;
 			for (let i = 0; i < steps; i++) {
+				const sh = Math.max(FLOOR * 2, Math.round(h / steps / FLOOR) * FLOOR);
 				y -= sh;
-				const next = cur * 0.76, nx = cx + (cur - next) * 0.35;
-				out += body(cx, y, cur, sh + 2, p, wall, 5) + windows(r, cx + 6, y + 4, cur - 12, sh - 4, p) +
-					rect(cx - 3, y, cur + 6, 4, p.trim) +
-					vines(r, cx, y + 3, cur, sh * 0.6, p, 5) + foliage(r, cx, y, cur, 8, p);
-				cur = next; cx = nx;
+				out += block(r, x, y, cur, sh, p, wall);
+				if (i < steps - 1) { out += foliage(r, x + cur * 0.76, y - 1, cur * 0.22, 7, p); cur *= 0.74; }
 			}
-			return out;
+			return out + solarRoof(x + 4, y, cur - 8, p);
 		},
 		slab(r, x, base, w, h, p) {
 			const y = base - h;
-			return body(x, y, w, h, p, pick(r, [p.wall, p.wallWarm])) + windows(r, x + 5, y + 6, w - 10, h - 6, p) +
-				(r() < 0.6 ? solarRoof(x + 5, y, w - 8, p) : foliage(r, x + 3, y + 2, w - 6, 9, p)) +
-				vines(r, x + w * 0.55, y + 4, w * 0.42, h * 0.55, p, 6);
+			return block(r, x, y, w, h, p, pick(r, [p.wall, p.wallWarm])) +
+				(r() < 0.65 ? solarRoof(x + 4, y, w - 8, p) : foliage(r, x + 3, y - 1, w - 6, 6, p));
 		},
-		forest(r, x, base, w, h, p) { // vertical forest: planted balconies on alternating sides
+		planted(r, x, base, w, h, p) { // apartments with planted balconies, staggered floor to floor
 			const y = base - h;
-			let out = body(x, y, w, h, p, p.wall, 9) + windows(r, x + 5, y + 6, w - 10, h - 6, p), side = 0;
-			for (let fy = y + FLOOR + 5; fy < base - 8; fy += FLOOR) {
-				const bw = w * between(r, 0.4, 0.62), bx = side ? x + w - bw + 6 : x - 6;
-				out += foliage(r, bx + 2, fy + 1, bw - 4, 6.5, p) + rect(bx, fy, bw, 4, p.trim);
-				side ^= 1;
+			let out = block(r, x, y, w, h, p, p.wall), i = 0;
+			for (let fy = y + FLOOR; fy < base - 8; fy += FLOOR, i++) {
+				const bw = w * between(r, 0.26, 0.4), bx = x + (i % 2 ? w * 0.56 : w * 0.12) + between(r, -4, 4);
+				out += rect(bx, fy, bw, 3, p.trim) + foliage(r, bx + 1, fy, bw - 2, 5, p);
 			}
-			return out + foliage(r, x + 2, y + 3, w - 4, 11, p);
+			return out + foliage(r, x + 3, y - 1, w - 6, 7, p);
 		},
-		dome(r, x, base, w) {
-			const p = arguments[5], R = w / 2, cx = x + R, wallH = 26, y = base - wallH;
-			let ribs = '';
-			for (const k of [0.35, 0.72]) ribs += `M${n(cx - R * k)} ${n(y)}A${n(R * k)} ${n(R)} 0 0 1 ${n(cx + R * k)} ${n(y)}`;
-			ribs += `M${n(cx)} ${n(y)}V${n(y - R)}M${n(cx - R * 0.87)} ${n(y - R * 0.5)}H${n(cx + R * 0.87)}`;
-			return `<path d="M${n(x)} ${y}A${n(R)} ${n(R)} 0 0 1 ${n(x + w)} ${y}z" fill="${p.glassLit}"/>` +
-				foliage(r, x + R * 0.25, y, R * 1.5, R * 0.3, p) + foliage(r, x + R * 0.6, y - R * 0.3, R * 0.8, R * 0.24, p) +
-				path(ribs, 'none', `stroke="${p.trim}" stroke-width="2.4"`) +
-				`<path d="M${n(x)} ${y}A${n(R)} ${n(R)} 0 0 1 ${n(x + w)} ${y}" fill="none" stroke="${p.trim}" stroke-width="4"/>` +
-				rect(x - 3, y, w + 6, wallH, p.wall) + windows(r, x + 4, y + 2, w - 8, wallH, p);
+		greenhouse(r, x, base, w, h, p) { // low building with a glasshouse on the roof
+			const bh = FLOOR * 3, y = base - bh, bays = 5, bw = w / bays;
+			let roof = `M${n(x)} ${y}v-16`, lines = '';
+			for (let i = 0; i < bays; i++) {
+				roof += `l${n(bw / 2)} -9l${n(bw / 2)} 9`;
+				lines += `M${n(x + i * bw)} ${y}v-16M${n(x + (i + 0.5) * bw)} ${y}v-25`;
+			}
+			return foliage(r, x + 4, y, w - 8, 10, p) + path(`${roof}V${y}z`, p.glassLit, 'opacity=".72"') +
+				path(roof + lines, 'none', `stroke="${p.trim}" stroke-width="1.500"`) + block(r, x, y, w, bh, p, p.wallWarm);
 		},
-		spire(r, x, base, w, h, p) {
-			const y = base - h, cx = x + w / 2;
-			let bands = '';
-			for (let fy = y + 34; fy < base; fy += 46)
-				bands += foliage(r, x - 1, fy, w + 2, 7, p) + rect(x - 4, fy, w + 8, 5, p.trim) + vines(r, x, fy + 5, w, 22, p, 5);
-			return `<path d="M${n(x)} ${base}V${n(y + 20)}Q${n(x)} ${n(y - 26)} ${n(cx)} ${n(y - 58)}Q${n(x + w)} ${n(y - 26)} ${n(x + w)} ${n(y + 20)}V${base}z" fill="${p.wall}"/>` +
-				`<path d="M${n(x)} ${base}V${n(y + 20)}Q${n(x)} ${n(y - 26)} ${n(cx)} ${n(y - 58)}Q${n(x + w * 0.18)} ${n(y - 20)} ${n(x + w * 0.24)} ${n(y + 24)}V${base}z" fill="${p.shade}" opacity=".75"/>` +
-				path(`M${n(cx - 8)} ${n(y + 8)}q0 -24 10 -38q10 14 10 38z`, p.glass) +
-				windows(r, x + 5, y + 36, w - 10, h - 36, p) + bands +
-				path(`M${n(cx)} ${n(y - 56)}v-26`, 'none', `stroke="${p.trim}" stroke-width="3"`);
+		highrise(r, x, base, w, h, p) {
+			const y = base - h, mid = y + h * 0.45;
+			let fins = '';
+			for (let fx = x + w * 0.3; fx < x + w; fx += 6) fins += `M${n(fx)} ${n(y)}V${base}`;
+			return block(r, x, y, w, h, p, p.wall) + path(fins, 'none', `stroke="${p.trim}" stroke-width="1" opacity=".7"`) +
+				rect(x, mid, w, 13, p.steel) + foliage(r, x + 2, mid + 13, w - 4, 8, p) +
+				rect(x + w * 0.25, y - 12, w * 0.5, 11, p.shade) + solarRoof(x + w * 0.22, y - 12, w * 0.6, p);
 		},
 	};
 
@@ -171,11 +156,11 @@ const Scene = (() => {
 		let out = '', x = -30, i = 0;
 		while (x < w) {
 			const type = order[i++ % order.length];
-			const bw = { dome: between(r, 110, 150), spire: between(r, 48, 62), forest: between(r, 62, 86) }[type] || between(r, 80, 130);
-			const h = between(r, minH, maxH) * (type === 'spire' ? 1.2 : 1);
+			const bw = { greenhouse: between(r, 100, 130), highrise: between(r, 50, 64), planted: between(r, 62, 86) }[type] || between(r, 80, 130);
+			const h = between(r, minH, maxH) * (type === 'highrise' ? 1.35 : 1);
 			out += BUILDINGS[type](r, x, base, bw, h, p);
 			x += bw + between(r, 4, 26);
-			if (r() < 0.6) { out += poplar(x, base, between(r, 40, 85), p); x += 16; }
+			if (r() < 0.6) { out += poplar(r, x, base, between(r, 40, 85), p); x += 16; }
 		}
 		return out + foliage(r, -20, base + 6, w + 40, 20, p) + foliage(r, -20, base + 26, w + 40, 17, p);
 	}
@@ -195,7 +180,7 @@ const Scene = (() => {
 		// The next town over, just a pale skyline on the horizon.
 		for (let x = 1010; x < 1330; x += between(r, 12, 26)) {
 			const h = between(r, 14, 40) + 46 * Math.exp(-(((x - 1170) / 60) ** 2));
-			far += `<path d="M${n(x)} 215v${n(-h)}q8 -10 16 0v${n(h)}z" fill="#b4dad6"/>`;
+			far += `<path d="M${n(x)} 215v${n(-h)}h15v${n(h)}z" fill="#b4dad6"/>`;
 		}
 		return svg(1600, 520,
 			ridge(3, 1600, 175, 120, 520, '#a9d5da') + ridge(8, 1600, 200, 85, 520, '#97cbbf') + far +
@@ -206,8 +191,8 @@ const Scene = (() => {
 	function fields() {
 		const r = rngFrom(77), W = 1600, H = 1000, K = 900;
 		const X = (wx, z) => 800 + (wx * 800) / z, Y = z => K / z;
-		const crops = [['#7fb850', '#8cc45a'], ['#a5cc55', '#b5d764'], ['#d9cf62', '#e6dc78'], ['#5da552', '#69b05c'], ['#c3d35c', '#d0de6d'], ['#4c9650', '#57a359']];
-		let out = rect(0, 0, W, H, '#63a84f') + rect(0, 0, W, 16, '#a3cf96');
+		const crops = [['#7fb850', '#8cc45a'], ['#a5cc55', '#b5d764'], ['#d9cf62', '#e6dc78'], ['#6fb563', '#7abf6c'], ['#c3d35c', '#d0de6d'], ['#66ad66', '#70b76f']];
+		let out = rect(0, 0, W, H, '#74b562') + rect(0, 0, W, 16, '#a3cf96');
 		for (let z = 60; z > 0.8; z *= 0.72) {
 			const z2 = z * 0.735, haze = Math.min(0.55, z / 80), size = 0.95 * Math.pow(z, 0.62), limit = z * 1.05;
 			for (let wx = -limit - r() * size; wx < limit;) {
@@ -219,7 +204,7 @@ const Scene = (() => {
 				wx += fw;
 			}
 			// Hedgerow with the odd tree between bands.
-			const s = Math.min(16, 26 / z + 1.2), p = palette(haze);
+			const s = Math.min(16, 26 / z + 1.2), p = palette(0.6 + haze * 0.4);
 			for (let x = r() * 60; x < W; x += between(r, 30, 160)) out += foliage(r, x, Y(z2) + s * 0.4, s * between(r, 2, 9), s, p);
 		}
 		// A river winding down from the hills.
@@ -253,179 +238,167 @@ const Scene = (() => {
 			cloud(1360, 560, 0.7, 0.8) + cloud(330, 400, 0.65, 0.7) + cloud(150, 210, 0.9, 0.8));
 	}
 
-	function airship() {
-		const p = BASE;
-		return svg(260, 130,
-			path('M196 34L246 8Q252 48 246 88L196 66z', p.leaf) + path('M206 46h44v8h-44z', p.leafDark) +
-			`<ellipse cx="116" cy="50" rx="112" ry="42" fill="${p.wall}"/>` +
-			path('M5 56Q60 100 130 91.600Q210 84 227 54Q120 74 5 56z', p.shade) +
-			path('M56 15Q116 -4 176 15L186 28Q116 8 46 28z', p.solar) +
-			path('M4 48Q116 36 228 48V54Q116 44 4 54z', p.leafLight) +
-			path('M84 90v14M146 90v14', 'none', `stroke="${p.wood}" stroke-width="3"`) +
-			path('M74 102h84q-4 20 -22 20h-40q-18 0 -22 -20z', p.wood) + path('M88 107h12v7h-12zM108 107h12v7h-12zM128 107h12v7h-12z', p.glassLit));
-	}
-
 	// ---------- the tower ----------
-	// Units: one module is 420 tall (three storeys + a terrace) and 620 wide.
-	const T = { w: 620, h: 420, left: 40, right: 540, storey: 132 };
+	// A mass-timber and glass high-rise, seen corner-on: a wide front face and a narrower
+	// sunlit side face. Units: one module is 420 tall and 620 wide, with four office/apartment
+	// storeys above a double-height sky garden. A storey (3.6 m) is 66 units.
+	const T = { w: 620, h: 420, left: 40, corner: 412, right: 540, storey: 66 };
 	const P = BASE;
+	const FRONT = T.corner - T.left, SIDE = T.right - T.corner, BAYS = 6, BAY = FRONT / BAYS;
 
-	const defs = id => `<defs>
-		<linearGradient id="g${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd6cc"/><stop offset=".55" stop-color="#3f9c9c"/><stop offset="1" stop-color="#1f6470"/></linearGradient>
-		<linearGradient id="s${id}"><stop offset="0" stop-color="#14485a" stop-opacity=".5"/><stop offset=".55" stop-color="#14485a" stop-opacity=".12"/><stop offset=".82" stop-color="#fff6c8" stop-opacity=".12"/><stop offset=".95" stop-color="#fff6c8" stop-opacity=".3"/><stop offset="1" stop-color="#14485a" stop-opacity=".1"/></linearGradient>
-	</defs>`;
+	const gradient = (id, stops, dir = 'x1="0" y1="0" x2="0" y2="1"') =>
+		`<linearGradient id="${id}" ${dir}>${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+	const defs = id => '<defs>' +
+		gradient('f' + id, [[0, '#8fb0ba'], [0.5, '#6c919d'], [1, '#48697a']]) +          // front glass
+		gradient('s' + id, [[0, '#d3e4e2'], [0.55, '#a9c7cb'], [1, '#7ea3ab']]) +         // side glass
+		gradient('r' + id, [[0, '#2b3b42'], [1, '#52676c']]) +                            // recesses
+		gradient('w' + id, [[0, '#7d5535'], [0.6, '#b27f52'], [1, '#c99a69']], 'x1="0" y1="0" x2="1" y2="0"') + // timber
+		'</defs>';
 
-	function archWindow(id, r, x, y, w, h) {
-		const d = `M${n(x)} ${n(y + h)}V${n(y + w / 2)}a${n(w / 2)} ${n(w / 2)} 0 0 1 ${n(w)} 0V${n(y + h)}z`;
-		let inside = '';
-		const k = r();
-		if (k < 0.45) inside = foliage(r, x + w * 0.2, y + h - 8, w * 0.6, w * 0.17, { ...P, leafLight: P.leaf });
-		else if (k < 0.65) inside = path(`M${n(x + w / 2)} ${n(y)}v${n(h * 0.3)}`, 'none', 'stroke="#fff6c8" stroke-width="1.5"') + `<circle cx="${n(x + w / 2)}" cy="${n(y + h * 0.33)}" r="7" fill="#fff0ae"/>`;
-		return path(d, P.trim, `stroke="${P.trim}" stroke-width="9"`) + path(d, `url(#g${id})`) + path(d, '#ffd873', 'class="glow"') + inside +
-			path(`M${n(x + w * 0.62)} ${n(y + 4)}L${n(x + w * 0.2)} ${n(y + h)}h${n(w * 0.22)}L${n(x + w * 0.84)} ${n(y + 10)}z`, '#fff', 'opacity=".16"') +
-			path(`M${n(x + w / 2)} ${n(y)}V${n(y + h)}M${n(x)} ${n(y + w / 2)}H${n(x + w)}`, 'none', `stroke="${P.trim}" stroke-width="3.500"`);
+	const figure = (r, x, y) => person(x, y, 31, pick(r, ['#b5533f', '#d9a441', '#4d6285', '#e4e2da', '#5f7d6a']), pick(r, ['#8d5a3b', '#d9a27a', '#5f3b28']));
+
+	// Slab edge wrapping the corner, with its shadow on the glass below.
+	const slab = (y, t = 7) =>
+		rect(T.left, y + t, T.right - T.left, 5, '#1d2f36', 'opacity=".28"') +
+		rect(T.left - 3, y, FRONT + 3, t, '#d5d9d5') + rect(T.corner, y, SIDE + 3, t, '#f8f5ea') +
+		rect(T.left - 3, y, T.right - T.left + 6, 1.200, '#ffffff', 'opacity=".8"');
+
+	function balustrade(x, y, w) { // y is floor level
+		return rect(x, y - 20, w, 20, '#d9ecec', 'opacity=".32"') + rect(x, y - 21, w, 1.600, '#eef1ee');
 	}
 
-	const thinSlab = (y, x = T.left, w = T.right - T.left) =>
-		rect(x - 9, y, w + 18, 11, P.trim, 'rx="4"') + rect(x, y + 11, w, 6, '#14485a', 'opacity=".22"');
+	function storey(id, r, y, { left = T.left, loggias = 2 } = {}) {
+		const h = T.storey, floor = y + h, bays = Math.round((T.corner - left) / BAY);
+		let glass = '', dim = '', bright = '', blinds = '', warm = '', mullions = '', over = '';
+		const open = new Set();
+		while (open.size < Math.min(loggias, bays)) open.add(Math.floor(r() * bays));
 
-	const STOREYS = {
-		arches(id, r, x, y, w, h) {
-			let out = rect(x, y, w, h, P.wall);
-			const c = Math.round(w / 84), cw = w / c;
-			for (let i = 0; i < c; i++) out += archWindow(id, r, x + i * cw + cw * 0.17, y + 28, cw * 0.66, h - 40);
-			return out + rect(x, y, w, h, `url(#s${id})`) + vines(r, x + w * between(r, 0.5, 0.75), y + 8, w * 0.26, h * 0.95, P, 9);
-		},
-		balcony(id, r, x, y, w, h) {
-			let out = rect(x, y, w, h, P.wallWarm);
-			const c = Math.round(w / 100), cw = w / c;
-			for (let i = 0; i < c; i++) out += archWindow(id, r, x + i * cw + cw * 0.12, y + 22, cw * 0.76, h - 22);
-			out += rect(x, y, w, h, `url(#s${id})`) + rect(x, y, w, 22, '#14485a', 'opacity=".2"');
-			if (r() < 0.7) out += person(x + w * between(r, 0.6, 0.9), y + h, 78, pick(r, ['#e7654a', '#f4b53c', '#5b6fc4']), pick(r, ['#8d5a3b', '#d9a27a', '#5f3b28']));
-			let rail = '';
-			for (let bx = x - 8; bx <= x + w + 8; bx += 13) rail += `M${n(bx)} ${n(y + h - 40)}v40`;
-			out += path(rail, 'none', `stroke="${P.trim}" stroke-width="3"`) + rect(x - 14, y + h - 44, w + 28, 7, P.wood, 'rx="3"');
-			for (let bx = x + 14; bx < x + w - 60; bx += between(r, 90, 150)) {
-				const pw = between(r, 50, 88);
-				out += vines(r, bx, y + h - 32, pw, 60, P, 8) + foliage(r, bx, y + h - 34, pw, 13, P) + flowers(r, bx, y + h - 32, pw, 20, P);
+		for (let i = 0; i < bays; i++) {
+			const x = left + i * BAY;
+			if (open.has(i)) {
+				// Recessed balcony: timber reveal, set-back glazing, planter and glass balustrade.
+				over += rect(x, y, BAY, h, `url(#r${id})`) + rect(x + 13, y + 14, BAY - 13, h - 14, '#7b9ba3') +
+					path(`M${n(x)} ${y}h13v14V${floor}h-13z`, P.wood) + rect(x + 13, y, BAY - 13, 14, '#8c613d') +
+					rect(x + 13, y + 14, BAY - 13, h - 14, '#ffdf9e', 'class="glow"') +
+					path(`M${n(x + 37)} ${y + 14}V${floor}`, 'none', `stroke="${P.steel}" stroke-width="1.600"`);
+				if (r() < 0.3) over += figure(r, x + BAY * 0.62, floor);
+				over += (r() < 0.4 ? tree(r, x + BAY * between(r, 0.3, 0.75), floor - 4, 50, P) : '') +
+					foliage(r, x + 5, floor - 3, BAY - 12, 11, P) + balustrade(x, floor, BAY);
+				continue;
 			}
-			return out;
-		},
-		garden(id, r, x, y, w, h) { // an open storey: you can see the sky through it
-			let out = '';
-			for (const k of [0.16, 0.44, 0.72, 0.97]) {
-				const cx = x + w * k;
-				out += path(`M${n(cx - 40)} ${y}Q${n(cx - 8)} ${n(y + 22)} ${n(cx - 8)} ${n(y + h)}h16Q${n(cx + 8)} ${n(y + 22)} ${n(cx + 40)} ${y}z`, P.wall) +
-					path(`M${n(cx - 40)} ${y}Q${n(cx - 8)} ${n(y + 22)} ${n(cx - 8)} ${n(y + h)}h6Q${n(cx - 2)} ${n(y + 22)} ${n(cx - 16)} ${y}z`, P.shade);
+			for (const k of [0, 1]) {
+				const px = x + (k * BAY) / 2, d = `M${n(px)} ${y}h${n(BAY / 2)}v${h}h${n(-BAY / 2)}z`, t = r();
+				glass += d;
+				if (t < 0.22) dim += d; else if (t < 0.42) bright += d;
+				if (r() < 0.2) blinds += `M${n(px)} ${y}h${n(BAY / 2)}v${n(h * between(r, 0.3, 0.75))}h${n(-BAY / 2)}z`;
+				if (r() < 0.72) warm += d;
+				mullions += `M${n(px)} ${y}v${h}`;
 			}
-			out += tree(r, x + w * 0.3, y + h, h * 0.86, P) + tree(r, x + w * 0.59, y + h, h * 0.94, P) + tree(r, x + w * 0.85, y + h, h * 0.76, P);
-			return out + foliage(r, x + 4, y + h + 2, w - 8, 15, P) + flowers(r, x, y + h, w, 18, P) + vines(r, x, y + 6, w, 46, P, 8);
-		},
-		solar(id, r, x, y, w, h) {
-			let out = rect(x, y, w, h, P.wall) + rect(x + 14, y + 46, w - 28, h - 62, `url(#g${id})`, 'rx="8"') +
-				rect(x + 14, y + 46, w - 28, h - 62, '#ffd873', 'rx="8" class="glow"');
-			for (let i = 1; i < 9; i++) out += rect(x + (w * i) / 9 - 3, y + 46, 6, h - 62, P.trim);
-			out += rect(x, y, w, h, `url(#s${id})`);
-			const c = Math.round(w / 72), cw = w / c;
-			for (let i = 0; i < c; i++) {
-				const px = x + i * cw + 3, pw = cw - 6;
-				out += path(`M${n(px + 4)} ${n(y + 16)}h${n(pw - 8)}l4 46h${n(-pw)}z`, P.solar, `stroke="${P.trim}" stroke-width="2.500"`) +
-					path(`M${n(px + pw / 3)} ${n(y + 16)}v46M${n(px + (pw * 2) / 3)} ${n(y + 16)}v46M${n(px + 3)} ${n(y + 31)}h${n(pw - 6)}M${n(px + 1)} ${n(y + 46)}h${n(pw - 2)}`, 'none', 'stroke="#7f9be0" stroke-width="1.200" opacity=".7"') +
-					path(`M${n(px + pw * 0.6)} ${n(y + 17)}h${n(pw * 0.22)}l${n(-pw * 0.3)} 44h${n(-pw * 0.22)}z`, '#fff', 'opacity=".14"');
-			}
-			return out + foliage(r, x + 20, y + h + 1, w - 40, 10, P);
-		},
-		green(id, r, x, y, w, h) { // living wall with porthole windows
-			let out = rect(x, y, w, h, P.leafDark);
-			for (let row = 0; row < 4; row++) out += foliage(r, x + 6, y + 40 + row * 30, w - 12, 17, P);
-			out += flowers(r, x + 8, y + h - 6, w - 16, h - 20, P) + rect(x, y, w, h, `url(#s${id})`);
-			const c = Math.round(w / 125), cw = w / c;
-			for (let i = 0; i < c; i++) {
-				const cx = n(x + (i + 0.5) * cw), cy = y + h / 2 + 6;
-				out += `<circle cx="${cx}" cy="${cy}" r="36" fill="url(#g${id})" stroke="${P.trim}" stroke-width="9"/><circle class="glow" cx="${cx}" cy="${cy}" r="32" fill="#ffd873"/>` +
-					path(`M${cx} ${cy - 34}v68M${cx - 34} ${cy}h68`, 'none', `stroke="${P.trim}" stroke-width="3.500"`);
-			}
-			return out;
-		},
-	};
+		}
+		let out = path(glass, `url(#f${id})`) + path(dim, '#243c46', 'opacity=".3"') + path(bright, '#e4f1f0', 'opacity=".2"') +
+			rect(left, y + 7, T.corner - left, 6, P.wood, 'opacity=".55"') + // timber ceilings, seen through the glass
+			path(blinds, '#edeee6', 'opacity=".45"') + path(warm, '#ffdf9e', 'class="glow"') +
+			path(`M${left} ${y + h - 21}H${T.corner}`, 'none', 'stroke="#dbe5e3" stroke-width="1" opacity=".55"') +
+			path(mullions, 'none', `stroke="${P.steel}" stroke-width="1.400"`) + over;
+		for (let i = 0; i <= bays; i++) // glulam columns, two bays apart, between slim fins
+			out += i % 2 ? rect(left + i * BAY - 1.200, y, 2.400, h, '#e9ebe6') : rect(left + i * BAY - 3.500, y, 7, h, `url(#w${id})`);
 
-	const terrace = (y, x = 12, w = T.w - 10) => rect(x, y, w, 24, P.trim) + rect(x, y + 15, w, 9, '#cfd8c0');
+		// Sunlit side: glazing above solar cladding.
+		const pv = floor - 23;
+		out += rect(T.corner, y, SIDE, h, `url(#s${id})`) + rect(T.corner, y + 7, SIDE, 5, '#d7a873', 'opacity=".6"') +
+			rect(T.corner, y, SIDE, h, '#ffdf9e', 'class="glow"') + rect(T.corner, pv, SIDE, 23, '#2b3d60');
+		let cells = `M${T.corner} ${n(pv + 11.500)}h${SIDE}`, posts = '';
+		for (let i = 1; i < 16; i++) cells += `M${T.corner + i * 8} ${pv}v23`;
+		for (let i = 1; i < 4; i++) posts += `M${T.corner + i * 32} ${y}v${h}`;
+		out += path(cells, 'none', 'stroke="#7d93b8" stroke-width=".7" opacity=".55"') +
+			path(`M${T.corner + 40} ${pv}h26l-14 23h-26z`, '#ffffff', 'opacity=".12"') +
+			path(posts, 'none', 'stroke="#f3f1e6" stroke-width="2.200"');
+		return out + rect(T.corner - 3, y, 6, h, '#f1efe5') + slab(y);
+	}
 
-	const PLANS = [
-		['arches', 'garden', 'balcony'], ['solar', 'arches', 'green'], ['balcony', 'arches', 'garden'],
-		['green', 'solar', 'balcony'], ['arches', 'garden', 'solar'], ['balcony', 'green', 'arches'],
-	];
+	// Double-height planted floor, open to the air at the corner. Projects line up with these.
+	function skyGarden(id, r, y, h) {
+		const floor = y + h, back = 372;
+		let out = rect(T.left, y, back - T.left, h, `url(#r${id})`) + rect(T.left, y + 24, back - T.left, h - 24, `url(#f${id})`, 'opacity=".75"') +
+			rect(T.left, y + 24, back - T.left, h - 24, '#ffdf9e', 'class="glow"');
+		let m = `M${T.left} ${y + 78}H${back}`;
+		for (let x = T.left; x <= back; x += 41.500) m += `M${n(x)} ${y + 24}V${floor}`;
+		out += path(m, 'none', `stroke="${P.steel}" stroke-width="1.600"`);
+		// Slatted timber soffit.
+		out += path(`M${T.left} ${y}H${T.right}V${y + 9}L${back} ${y + 24}H${T.left}z`, '#9a6a42');
+		let slats = '';
+		for (let x = T.left + 8; x < T.right; x += 10) slats += `M${x} ${y + 2}v${x < back ? 21 : 8}`;
+		out += path(slats, 'none', 'stroke="#6f4a2d" stroke-width="1.500" opacity=".6"');
+		const spots = [0.1, 0.3, 0.5, 0.7, 0.92];
+		for (const k of spots) if (r() < 0.8) out += tree(r, T.left + (T.right - T.left) * k + between(r, -14, 14), floor - 2, between(r, 78, 118), P);
+		for (let i = 0; i < 3; i++) out += figure(r, between(r, 90, 520), floor);
+		// Glulam columns.
+		for (const x of [T.left, T.left + 2 * BAY, T.left + 4 * BAY, T.corner, T.right - 9]) out += rect(x - 4, y, 11, h, `url(#w${id})`);
+		return out + foliage(r, T.left + 4, floor - 2, 190, 13, P) + foliage(r, T.left + 270, floor - 2, 220, 14, P) +
+			balustrade(T.left, floor, T.right - T.left) + slab(y);
+	}
 
 	function towerModule(i) {
-		const r = rngFrom(400 + i * 17), id = 'm' + i, w = T.right - T.left;
+		const r = rngFrom(400 + i * 17), id = 'm' + i;
 		let out = defs(id);
-		PLANS[i % PLANS.length].forEach((type, k) => {
-			out += STOREYS[type](id, r, T.left, k * T.storey, w, T.storey);
-			if (k) out += thinSlab(k * T.storey - 5);
-		});
-		// The terrace at the bottom carries on under the project panel.
-		out += path(`M${T.right} 418H760Q610 432 ${T.right} 520z`, P.shade) + path(`M${T.right} 418H690Q590 434 ${T.right} 494z`, P.leafDark);
-		out += foliage(r, T.right + 6, 397, 66, 17, P) + flowers(r, T.right + 6, 392, 60, 18, P) +
-			vines(r, 30, 418, 590, 74, P, 9) + terrace(396);
-		// Shadow from the terrace above.
-		out += rect(T.left, 0, w, 16, '#14485a', 'opacity=".2"');
+		for (let k = 0; k < 4; k++) out += storey(id, r, k * T.storey, { loggias: 1 + Math.floor(r() * 3) });
+		out += skyGarden(id, r, 264, 142) + slab(406, 14);
 		return svg(T.w, T.h, out, 'preserveAspectRatio="none" overflow="visible"');
 	}
 
 	function towerTop() {
-		const r = rngFrom(91), id = 'top';
-		const cx = 290, R = 118, y = 236;
+		const r = rngFrom(91), id = 'top', roof = 206, upper = roof - 2 * T.storey, setback = T.left + 2 * BAY;
 		let out = defs(id);
-		// Mast with a vertical-axis turbine.
-		out += rect(cx - 3, 8, 6, 120, P.trim) +
-			path(`M${cx - 4} 20Q${cx - 44} 52 ${cx - 4} 84Q${cx - 22} 52 ${cx - 4} 20zM${cx + 4} 20Q${cx + 44} 52 ${cx + 4} 84Q${cx + 22} 52 ${cx + 4} 20z`, P.leafLight, `stroke="${P.leaf}" stroke-width="2"`);
-		// Greenhouse dome.
-		let ribs = `M${cx} ${y}V${y - R}M${cx - R * 0.87} ${y - R / 2}H${cx + R * 0.87}`;
-		for (const k of [0.34, 0.7]) ribs += `M${n(cx - R * k)} ${y}A${n(R * k)} ${R} 0 0 1 ${n(cx + R * k)} ${y}`;
-		const dome = `M${cx - R} ${y}A${R} ${R} 0 0 1 ${cx + R} ${y}z`;
-		out += path(dome, '#bdeadd') + path(dome, '#ffd873', 'class="glow"') + tree(r, cx - 48, y, 82, P) + tree(r, cx + 34, y, 100, P) + foliage(r, cx - R + 14, y, R * 2 - 28, 17, P) +
-			path(`M${cx + 20} ${y - R + 8}Q${cx + 88} ${y - 80} ${cx + 98} ${y - 16}h-16Q${cx + 74} ${y - 74} ${cx + 20} ${y - R + 8}z`, '#fff', 'opacity=".55"') +
-			path(ribs, 'none', `stroke="${P.trim}" stroke-width="4"`) + path(dome, 'none', `stroke="${P.trim}" stroke-width="7"`);
-		// Two stepped tiers, wider towards the bottom.
-		out += STOREYS.arches(id, r, 130, 236, 320, 112) + foliage(r, 112, 238, 60, 15, P) + foliage(r, 408, 238, 60, 15, P) + thinSlab(230, 122, 336);
-		out += STOREYS.solar(id, r, 76, 348, 428, 112) + foliage(r, 58, 350, 82, 19, P) + tree(r, 482, 350, 78, P) + foliage(r, 450, 350, 74, 16, P) + thinSlab(343, 66, 448);
-		out += foliage(r, 20, 462, 70, 18, P) + foliage(r, 490, 462, 118, 18, P) + flowers(r, 490, 458, 110, 18, P) + person(556, 460, 74, '#f4b53c', '#8d5a3b') +
-			vines(r, 30, 478, 580, 70, P, 9) + terrace(460);
+		// Plant room, mast and a solar canopy over the roof.
+		out += rect(262, upper - 34, 130, 34, '#b9a58a');
+		let louvres = '';
+		for (let x = 266; x < 392; x += 5) louvres += `M${x} ${upper - 34}v34`;
+		out += path(louvres, 'none', 'stroke="#7d6a52" stroke-width="1.600"') + rect(318, 0, 2.400, upper - 34, '#dfe3e0') + rect(311, 18, 16, 1.600, '#dfe3e0');
+		for (const x of [setback + 8, 250, 330, T.corner, 474, T.right - 8]) out += rect(x, upper - 46, 3, 46, '#eceee9');
+		out += path(`M${setback - 14} ${upper - 46}L${T.right + 12} ${upper - 54}v5L${setback - 14} ${upper - 40}z`, P.solar) +
+			path(`M${setback - 14} ${upper - 46}L${T.right + 12} ${upper - 54}`, 'none', 'stroke="#93a8cb" stroke-width="1.500"');
+		out += foliage(r, setback + 6, upper, 80, 12, P) + tree(r, 446, upper, 44, P) + foliage(r, 420, upper, 112, 12, P) + figure(r, 500, upper) + balustrade(setback, upper, T.right - setback);
+		// Two set-back floors, then a roof terrace on the shoulder.
+		for (let k = 0; k < 2; k++) out += storey(id, r, upper + k * T.storey, { left: setback, loggias: 1 });
+		out += tree(r, 66, roof, 78, P) + tree(r, 128, roof, 62, P) + figure(r, 98, roof) + foliage(r, 44, roof, 116, 14, P) + balustrade(T.left, roof, setback - T.left);
+		for (let k = 0; k < 2; k++) out += storey(id, r, roof + k * T.storey, { loggias: 2 });
+		out += skyGarden(id, r, roof + 2 * T.storey, 132) + slab(470, 14);
 		return svg(T.w, 484, out, 'overflow="visible"');
 	}
 
 	function towerBase() {
-		const r = rngFrom(58), id = 'base', w = T.right - T.left;
-		let out = defs(id) + STOREYS.arches(id, r, T.left, 0, w, 130) + rect(T.left, 0, w, 16, '#14485a', 'opacity=".2"');
-		// Lobby: tall arches between buttresses.
-		out += rect(T.left - 14, 130, w + 28, 330, P.wallWarm);
-		for (let i = 0; i < 3; i++) out += archWindow(id, r, 66 + i * 156, 176, 124, 284);
-		out += rect(T.left - 14, 130, w + 28, 330, `url(#s${id})`);
-		for (let i = 0; i < 4; i++) out += path(`M${38 + i * 156} 460V160h20V460l8 0z`, P.trim);
-		out += vines(r, 40, 146, 520, 130, P, 10) + foliage(r, 20, 132, 550, 16, P) + rect(16, 126, 550, 20, P.trim, 'rx="5"');
-		out += foliage(r, 0, 464, 150, 24, P) + foliage(r, 500, 464, 110, 26, P) + flowers(r, 500, 458, 100, 24, P);
-		return svg(T.w, 460, out, 'overflow="visible"');
+		const r = rngFrom(58), id = 'base', y = 3 * T.storey, floor = 452;
+		let out = defs(id);
+		for (let k = 0; k < 3; k++) out += storey(id, r, k * T.storey, { loggias: 2 });
+		// Triple-height timber lobby behind clear glass.
+		out += rect(T.left, y, FRONT, floor - y, '#6d6250') + rect(T.left, y, FRONT, floor - y, `url(#f${id})`, 'opacity=".5"') +
+			rect(T.corner, y, SIDE, floor - y, `url(#s${id})`) + rect(T.left, y, T.right - T.left, 22, '#9a6a42');
+		out += rect(T.left, y + 118, 230, 7, '#d9d3c4') + balustrade(T.left, y + 118, 230) + figure(r, 120, y + 118) + figure(r, 190, y + 118); // mezzanine
+		out += tree(r, 330, floor, 150, P) + tree(r, 478, floor, 120, P);
+		for (const x of [90, 170, 245, 385, 452, 510]) out += figure(r, x, floor);
+		let m = `M${T.left} ${y + 70}H${T.right}M${T.left} ${y + 190}H${T.right}`;
+		for (let x = T.left; x <= T.corner; x += BAY / 2) m += `M${n(x)} ${y}V${floor}`;
+		for (let x = T.corner; x <= T.right; x += 32) m += `M${x} ${y}V${floor}`;
+		out += path(m, 'none', 'stroke="#dfe5e2" stroke-width="1.500" opacity=".8"') +
+			path(`M110 ${y}h70L70 ${floor}H40v-90zM300 ${y}h30L220 ${floor}h-30z`, '#ffffff', 'opacity=".1"');
+		for (const x of [T.left, T.left + 2 * BAY, T.left + 4 * BAY, T.corner, T.right - 11]) out += rect(x - 5, y, 14, floor - y, `url(#w${id})`);
+		// Entrance canopy.
+		out += rect(150, floor - 74, 330, 7, P.wood) + rect(150, floor - 76, 330, 3, '#f3f1e6');
+		return svg(T.w, 460, out + slab(y, 12) + rect(0, floor, T.w, 10, '#c9cbc2'), 'overflow="visible"');
 	}
 
-	// Plants hanging from the project panel's ledge.
-	function ledge(i) {
-		const r = rngFrom(900 + i), p = P;
-		return svg(1400, 100,
-			vines(r, 0, 0, 1400, 58, p, 9), 'preserveAspectRatio="xMinYMin slice"');
-	}
-
-	// Street-level planting; sits on the solid ground of the footer.
+	// Street level: a footpath, low planting and street trees above the solid ground of the footer.
 	function street() {
 		const r = rngFrom(33);
-		let out = rect(0, 196, 1600, 46, P.leafDark) + foliage(r, -20, 214, 1640, 34, { ...P, leafLight: '#5fae48' });
-		for (const [x, h] of [[600, 190], [735, 140], [1010, 165], [1290, 200], [1420, 150], [1560, 185]]) out += tree(r, x, 236, h, P);
-		out += person(862, 236, 54, '#f4b53c', '#5f3b28') + person(890, 236, 50, '#e7654a', '#d9a27a') + person(1150, 236, 54, '#5b6fc4', '#8d5a3b');
-		return svg(1600, 240, out + foliage(r, -20, 246, 1640, 15, P) + flowers(r, 0, 236, 1600, 14, P), 'overflow="visible"');
+		let out = rect(0, 226, 1600, 16, '#c9cbc2') + rect(0, 226, 1600, 1.500, '#eceade') + foliage(r, 560, 228, 1040, 16, P);
+		for (const [x, h] of [[610, 170], [745, 135], [1010, 155], [1290, 180], [1420, 140], [1550, 168]]) out += tree(r, x, 232, h, P);
+		for (const x of [500, 668, 690, 862, 905, 1120, 1190, 1360, 1490]) out += figure(r, x, 236);
+		return svg(1600, 240, out + rect(0, 237, 1600, 5, P.leafDark), 'overflow="visible"');
 	}
 
 	return {
-		hills, fields, clouds, airship, towerModule, towerTop, towerBase, ledge, street,
-		midCity: () => svg(1600, 420, city(5, { w: 1600, base: 330, minH: 70, maxH: 190, haze: 0.42, order: ['slab', 'dome', 'forest', 'terraced', 'spire', 'slab', 'forest'] }), 'overflow="visible"'),
-		nearCity: () => svg(1600, 460, city(19, { w: 1600, base: 390, minH: 110, maxH: 270, haze: 0.14, order: ['terraced', 'forest', 'dome', 'slab', 'spire', 'terraced', 'slab', 'forest', 'dome'] }), 'overflow="visible"'),
+		hills, fields, clouds, towerModule, towerTop, towerBase, street,
+		midCity: () => svg(1600, 420, city(5, { w: 1600, base: 330, minH: 70, maxH: 190, haze: 0.74, order: ['slab', 'greenhouse', 'planted', 'terraced', 'highrise', 'slab', 'planted'] }), 'overflow="visible"'),
+		nearCity: () => svg(1600, 460, city(19, { w: 1600, base: 390, minH: 110, maxH: 270, haze: 0.6, order: ['terraced', 'planted', 'greenhouse', 'slab', 'highrise', 'terraced', 'slab', 'planted', 'greenhouse'] }), 'overflow="visible"'),
 	};
 })();
