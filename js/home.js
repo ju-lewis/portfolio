@@ -12,3 +12,20 @@ document.getElementById('projects-list').innerHTML = Object.entries(PROJECTS).ma
 	</li>`).join('');
 
 startMeadow(document.querySelector('.meadow'));
+
+// Frost the text side of the scene as the intro gives way to the projects.
+const frost = document.querySelector('.frost');
+let frostQueued = false;
+function setFrost() {
+	frostQueued = false;
+	const t = Math.min(1, Math.max(0, (scrollY / innerHeight - 0.08) / 0.67));
+	const amount = t * t * (3 - 2 * t);
+	frost.style.setProperty('--frost', amount.toFixed(3));
+	frost.style.visibility = amount ? 'visible' : 'hidden'; // costs nothing while clear
+}
+function queueFrost() {
+	if (!frostQueued) { frostQueued = true; requestAnimationFrame(setFrost); }
+}
+addEventListener('scroll', queueFrost, { passive: true });
+addEventListener('resize', queueFrost);
+setFrost();

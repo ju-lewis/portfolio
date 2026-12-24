@@ -50,6 +50,18 @@ h1, h2, h3 { font-family: Outfit, "Nunito Sans", sans-serif; font-weight: 600; l
 	background: linear-gradient(transparent 20%, #82c44f 0);
 }
 
+/* Frosted glass behind the text column. js/home.js takes --frost from 0 to 1 as the intro scrolls away. */
+.frost {
+	--solid: calc(var(--gutter) + 42rem); /* the width of the text; past it the glass fades out */
+	position: absolute; inset: 0 auto 0 0; width: min(100%, var(--solid) + 14rem);
+	visibility: hidden;
+	background: rgb(255 250 240 / calc(var(--frost, 0) * .34));
+	-webkit-backdrop-filter: blur(calc(var(--frost, 0) * 18px));
+	backdrop-filter: blur(calc(var(--frost, 0) * 18px));
+	-webkit-mask-image: linear-gradient(90deg, #000 var(--solid), transparent calc(var(--solid) + 14rem));
+	mask-image: linear-gradient(90deg, #000 var(--solid), transparent calc(var(--solid) + 14rem));
+}
+
 /* ---------- text ---------- */
 .intro { min-height: max(100svh, 560px); display: grid; }
 .intro-text { align-self: center; padding: 3rem var(--gutter) 24vh; }
@@ -91,8 +103,9 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; border-rad
 .contact p { font-size: clamp(1.150rem, 1.500vw, 1.400rem); font-weight: 600; }
 .contact a { display: inline-block; padding: .35rem 0; color: inherit; text-underline-offset: .3em; overflow-wrap: anywhere; }
 
-/* Phones: half-size images. */
+/* Phones: half-size images, and the text is full width so the frost is too. */
 @media (max-width: 820px) {
+	.frost { width: 100%; -webkit-mask-image: none; mask-image: none; }
 	.cirrus { background-image: url(../imgs/scene/cirrus-small.webp); }
 	.bank { background-image: url(../imgs/scene/bank-small.webp); }
 	.clouds { background-image: url(../imgs/scene/clouds-small.webp); }
