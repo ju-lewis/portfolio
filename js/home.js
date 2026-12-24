@@ -7,7 +7,7 @@ document.getElementById('projects-list').innerHTML = Object.entries(PROJECTS).ma
 				<span class="date">${p.date}</span>
 			</div>
 			<p class="summary">${p.summary}</p>
-			<span class="key"><i class="play" aria-hidden="true"></i>View project</span>
+			<span class="button">View project<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
 		</a>
 	</li>`).join('');
 
