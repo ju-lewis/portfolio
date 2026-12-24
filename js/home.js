@@ -11,14 +11,18 @@ document.getElementById('projects-list').innerHTML = Object.entries(PROJECTS).ma
 		</a>
 	</li>`).join('');
 
-startMeadow(document.querySelector('.meadow'));
+const ship = document.querySelector('.ship');
+startMeadow(document.querySelector('.meadow.behind'), ship, 'back');
+startMeadow(document.querySelector('.meadow.before'), ship, 'front');
 
 // Frost the text side of the scene as the intro gives way to the projects.
 const frost = document.querySelector('.frost');
 let frostQueued = false;
 function setFrost() {
 	frostQueued = false;
-	const t = Math.min(1, Math.max(0, (scrollY / innerHeight - 0.08) / 0.67));
+	// In screen heights. Sooner on phones, where the first project scrolls up over the ship.
+	const [from, to] = innerWidth <= 820 ? [0.02, 0.3] : [0.08, 0.75];
+	const t = Math.min(1, Math.max(0, (scrollY / innerHeight - from) / (to - from)));
 	const amount = t * t * (3 - 2 * t);
 	frost.style.setProperty('--frost', amount.toFixed(3));
 	frost.style.visibility = amount ? 'visible' : 'hidden'; // costs nothing while clear

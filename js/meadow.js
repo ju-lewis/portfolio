@@ -1,8 +1,11 @@
 /* The living part of the scene: a meadow of grass and flowers moving in the wind (WebGL 2).
  * Every blade is a bent strip. Gusts are noise travelling over the ground, so they bend the
  * blades and lighten them together, and roll away towards the mountains.
+ *
+ * Something can stand in the grass: pass its element, and call this once for a canvas behind it
+ * (part 'back') and once for a canvas in front ('front'). The grass is shorter and shaded beneath it.
  */
-function startMeadow(canvas) {
+function startMeadow(canvas, standing, part = 'back') {
 	const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
 	if (!gl) return; // the plain green behind the canvas stays
 
@@ -13,6 +16,7 @@ function startMeadow(canvas) {
 	precision highp float;
 	uniform vec2 size;      // CSS pixels
 	uniform float time, unit; // seconds; blade scale in pixels
+	uniform vec4 stand;       // what's standing in the grass: middle of its footprint, half its width, half its depth
 	float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 	float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 		return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -30,6 +34,10 @@ function startMeadow(canvas) {
 		float shadow = smoothstep(.56, .66, noise(g * vec2(.13, .2) + vec2(-time * .035, 4.)) * .8 + noise(g * vec2(.5, .8) + vec2(-time * .1, 9.)) * .2);
 		return .36 + (clump - .5) * .62 - shadow * .24;
 	}
+	float under(vec2 p) { // 1 beneath it, 0 away from it, with a ragged edge
+		vec2 q = (p - stand.xy) / stand.zw;
+		return 1. - smoothstep(.8, 1., length(q) + (noise(p * vec2(.035, .12)) - .5) * .45);
+	}
 	const vec3 TONES[6] = vec3[6](vec3(.271, .569, .357), vec3(.365, .675, .333), vec3(.510, .769, .310), vec3(.667, .835, .322), vec3(.796, .894, .416), vec3(.918, .945, .580));
 	vec3 tone(float l) { return TONES[int(clamp(l, 0., .999) * 6.)]; }
 	vec3 haze(vec3 c, float v) { return mix(c, vec3(.76, .87, .50), .5 * exp(-v * 11.)); }`;
@@ -43,20 +51,30 @@ function startMeadow(canvas) {
 		if (v < 0.) discard;
 		vec2 g = ground(p.x, v);
 		float brush = noise(vec2(p.x / (3. + 26. * v), p.y / (1.2 + 5. * v))) - .5;
-		colour = vec4(haze(tone(lightAt(g) + gust(g) * .2 + brush * .16 - .06 * v), v), 1);
+		colour = vec4(haze(tone(lightAt(g) + gust(g) * .2 + brush * .16 - .06 * v - under(p) * .4), v), 1);
 	}`);
 
 	const grassProgram = build(COMMON + `
+	uniform float front; // 1: only blades in front of the standing thing, 0: only those behind
 	in vec2 shape;   // x: across, y: along the blade; y > 1 marks the flower head
 	in vec4 seed;    // x (0..1), v, random, kind (0 grass, 1 white, 2 yellow, 3 orange)
 	out vec3 tint; out vec2 petal; flat out float kind, spin;
 	void main() {
 		float x = seed.x * (size.x + unit) - unit * .5, v = seed.y, rnd = seed.z, r2 = fract(rnd * 57.31), r3 = fract(rnd * 911.7);
 		float top = crest(x), y = top + v * (size.y - top);
+		float feet = stand.y + stand.w * .55;
+		if ((y > feet ? 1. : 0.) != front) { gl_Position = vec4(2, 2, 2, 1); return; }
 		vec2 g = ground(x, v);
+		float shade = under(vec2(x, y));
 		float wind = gust(g), near = v + .06;
 		bool flower = seed.w > .5;
-		float tall = unit * near * (flower ? .62 + .3 * r2 : .34 + .5 * r2 * r2 + .2 * noise(g * 1.7));
+		float tall = unit * near * (flower ? .62 + .3 * r2 : .34 + .5 * r2 * r2 + .2 * noise(g * 1.7)) * (1. - .55 * shade);
+		// In front of the standing thing, grass only reaches up to its feet and tall flowers are left out.
+		if (front > .5) {
+			float close = 1. - smoothstep(1., 1.16, abs(x - stand.x) / stand.z), most = y - feet + stand.w * (.45 + .5 * r3);
+			if (flower && close > .3 && tall > most) { gl_Position = vec4(2, 2, 2, 1); return; }
+			tall = mix(tall, min(tall, most), close);
+		}
 		float wide = max(.9, unit * near * (flower ? .012 : .028 + .026 * r3));
 		// Resting lean + the gust pushing it over + a quick flutter.
 		float bend = (r3 - .5) * .7 + .12 + wind * .85 + sin(time * (1.7 + r2 * 1.6) + rnd * 40. + g.x * 2.) * (.05 + .1 * wind);
@@ -64,7 +82,7 @@ function startMeadow(canvas) {
 		float t = head ? 1. : shape.y;
 		vec2 at = vec2(x + bend * tall * t * t, y - tall * (t - .28 * bend * bend * t * t));
 		petal = vec2(0); kind = -1.; spin = rnd * 6.28;
-		float l = lightAt(g) + wind * .2 + (r2 - .5) * .22 - .06 * v;
+		float l = lightAt(g) + wind * .2 + (r2 - .5) * .22 - .06 * v - shade * .34;
 		tint = haze(tone(l + (t > .55 ? .15 : t > .2 ? .02 : -.05)), v);
 		if (head) {
 			float s = flower ? max(1.5, unit * near * (.048 + .03 * r3)) : 0.;
@@ -97,7 +115,7 @@ function startMeadow(canvas) {
 		}
 		gl.linkProgram(program);
 		const at = {};
-		for (const name of ['size', 'time', 'unit', 'ratio']) at[name] = gl.getUniformLocation(program, name);
+		for (const name of ['size', 'time', 'unit', 'ratio', 'stand', 'front']) at[name] = gl.getUniformLocation(program, name);
 		return { program, at };
 	}
 	function attribute(program, name, data, width, each) {
@@ -119,7 +137,7 @@ function startMeadow(canvas) {
 	shape.push(-1, 2, 1, 2, -1, 4, 1, 2, 1, 4, -1, 4);
 	const bladeOnly = 24;
 
-	let grass, width, height, ratio, quality = 1, blades = [];
+	let grass, width, height, ratio, quality = 1, blades = [], stand = [0, 1e6, 1, 1];
 	function plant() {
 		// More blades where they are small and far away, some rooted below the screen (v > 1); back to front so nearer ones overlap.
 		const unit = bladeUnit(), count = Math.round(Math.min(34000, 10500 + width * 12) * (quality < 0.6 ? 0.6 : 1)), a = 0.045, rnd = mulberry(7), list = [];
@@ -148,6 +166,10 @@ function startMeadow(canvas) {
 		width = canvas.clientWidth; height = canvas.clientHeight;
 		ratio = Math.min(devicePixelRatio || 1, 2, 3200 / width) * quality;
 		canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+		if (standing) {
+			const box = standing.getBoundingClientRect(), own = canvas.getBoundingClientRect();
+			stand = [box.left - own.left + box.width * 0.52, box.bottom - own.top - box.height * 0.09, box.width * 0.46, box.height * 0.13];
+		}
 		plant();
 	}
 	function draw(seconds) {
@@ -155,8 +177,8 @@ function startMeadow(canvas) {
 		gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
 		for (const { program, at } of [groundProgram, grassProgram]) {
 			gl.useProgram(program);
-			gl.uniform2f(at.size, width, height); gl.uniform1f(at.time, seconds); gl.uniform1f(at.unit, bladeUnit()); gl.uniform1f(at.ratio, ratio);
-			if (program === groundProgram.program) { gl.bindVertexArray(groundShape); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+			gl.uniform2f(at.size, width, height); gl.uniform1f(at.time, seconds); gl.uniform1f(at.unit, bladeUnit()); gl.uniform1f(at.ratio, ratio); gl.uniform4fv(at.stand, stand); gl.uniform1f(at.front, +(part === 'front'));
+			if (program === groundProgram.program) { if (part === 'front') continue; gl.bindVertexArray(groundShape); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 			else { gl.bindVertexArray(grass); gl.drawArraysInstanced(gl.TRIANGLES, 0, bladeOnly + 6, blades.length); }
 		}
 	}
