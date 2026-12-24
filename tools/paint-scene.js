@@ -62,24 +62,26 @@ function grow(circles, r, x, y, z, rad, bias, level, small) {
 		grow(circles, r, x + nx * rad, y + ny * rad, z + nz * rad * 0.8, rad * mix(0.3, 0.56, r()), mix(bias, own, 0.55), level - 1, small);
 	}
 }
-function renderCloud({ seed, w, h, tops, palette = CLOUD, wispy = 1 }) {
+// Broad puffs, each sprouting one set of smaller ones, but lit as one mass. More detail than this
+// and they turn to popcorn.
+function renderCloud({ seed, w, h, tops, palette = CLOUD }) {
 	const ss = 2, k = S * ss, W = Math.round(w * k), H = Math.round(h * k), r = rngFrom(seed), base = h * 0.88, circles = [];
 	const top = u => { let m = 0; for (const [c, t, wd] of tops) m = Math.max(m, t * Math.pow(Math.max(0, 1 - ((u - c) / wd) ** 2), 0.6)); return m; };
-	const step = h * 0.07 / w;
+	const size = Math.min(h, 300), step = size * 0.13 / w; // size: puffs stop growing on big clouds, there are just more of them
 	for (let u = 0.03; u < 0.97; u += step) {
-		const t = top(u) * base; if (t < 4) continue;
+		const t = top(u) * base * 0.94; if (t < 4) continue;
 		for (let y = 0; y < t; ) {
-			const rad = clamp(mix(0.25, 0.17, y / base) * h * mix(0.6, 1.25, r()), 0, Math.max(5, t * 0.5));
+			const rad = clamp(mix(0.32, 0.22, y / base) * size * mix(0.6, 1.25, r()), 0, Math.max(5, t * 0.5));
 			const cy = Math.min(y + rad * 0.5, t - rad);
-			grow(circles, r, (0.1 + 0.8 * u) * w + (r() - 0.5) * step * w * 1.6, base - Math.max(cy, rad * 0.2), r() * h * 0.12 - cy * 0.1, rad, mix(-0.1, 0.6, clamp(cy / t)), 2, Math.max(11, h * 0.034));
+			grow(circles, r, (0.1 + 0.8 * u) * w + (r() - 0.5) * step * w * 1.6, base - Math.max(cy, rad * 0.2), r() * h * 0.12 - cy * 0.1, rad, mix(-0.1, 0.6, clamp(cy / t)), 1, 11);
 			y += rad * 1.1;
 		}
 	}
 	const Z = new Float32Array(W * H).fill(-1e9), L = new Float32Array(W * H), wx = new Float32Array(W * H), wy = new Float32Array(W * H);
 	for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { // roughen every outline
 		const u = x / k, v = y / k, i = y * W + x;
-		wx[i] = u + (noise(u / 7, v / 7, seed) - 0.5) * 5 + (noise(u / 2.2, v / 2.2, seed + 1) - 0.5) * 1.8;
-		wy[i] = v + (noise(u / 7, v / 7, seed + 2) - 0.5) * 5 + (noise(u / 2.2, v / 2.2, seed + 3) - 0.5) * 1.8;
+		wx[i] = u + (noise(u / 11, v / 11, seed) - 0.5) * 6 + (noise(u / 3, v / 3, seed + 1) - 0.5) * 1;
+		wy[i] = v + (noise(u / 11, v / 11, seed + 2) - 0.5) * 6 + (noise(u / 3, v / 3, seed + 3) - 0.5) * 1;
 	}
 	for (const [cx, cy, cz, rad, bias] of circles) {
 		const x0 = Math.max(0, Math.floor((cx - rad - 4) * k)), x1 = Math.min(W - 1, Math.ceil((cx + rad + 4) * k)), y0 = Math.max(0, Math.floor((cy - rad - 4) * k)), y1 = Math.min(H - 1, Math.ceil((cy + rad + 4) * k));
@@ -88,16 +90,17 @@ function renderCloud({ seed, w, h, tops, palette = CLOUD, wispy = 1 }) {
 			if (q <= 0) continue;
 			const nz = Math.sqrt(q), z = cz + nz * rad;
 			if (z <= Z[i]) continue;
-			Z[i] = z; L[i] = (dx * LIGHT[0] + dy * LIGHT[1] + nz * LIGHT[2]) * 0.5 + bias * 0.5;
+			Z[i] = z; L[i] = (dx * LIGHT[0] + dy * LIGHT[1] + nz * LIGHT[2]) * 0.3 + bias * 0.62;
 		}
 	}
 	const w1 = Math.round(w * S), h1 = Math.round(h * S), data = new Float32Array(w1 * h1 * 4);
 	for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 		const i = y * W + x; if (Z[i] < -1e8) continue;
 		const u = x / k, v = y / k, up = (base - v) / base;
-		// The underside breaks up into dry, sideways strokes.
-		if (v > base - h * 0.05 + bristle(u, v, 1, 0.03, 2.6, 60, seed + 9) * h * 0.2 * wispy) continue;
-		const l = 0.2 + L[i] * 0.86 + smooth(0, 0.7, up) * 0.26 - (1 - smooth(0, 0.3, up)) * 0.24 + (fbm(u / 34, v / 26, seed + 6, 2) - 0.5) * 0.3 + bristle(u, v, 0.8, -0.6, 2.4, 16, seed + 5) * 0.13;
+		// A flat underside with a slow, gentle waver.
+		if (v > base - h * 0.04 + (noise(u / (h * 0.35), 3, seed + 9) - 0.5) * h * 0.045) continue;
+		const l = 0.24 + L[i] * 0.74 + smooth(0, 0.7, up) * 0.26 - (1 - smooth(0, 0.42, up)) * 0.23
+			+ (fbm(u / 34, v / 26, seed + 6, 2) - 0.5) * 0.14 + bristle(u, v, 0.94, -0.34, 3, 34, seed + 5) * 0.1;
 		const c = tone(palette, l), o = ((y / ss | 0) * w1 + (x / ss | 0)) * 4, a = 1 / (ss * ss);
 		data[o] += c[0] * a; data[o + 1] += c[1] * a; data[o + 2] += c[2] * a; data[o + 3] += a;
 	}
@@ -269,15 +272,15 @@ async function main() {
 	if (on('sky')) tasks.push(p.run('renderSky', { w: 1200, h: 675 }).then(r => save('sky', r.w, r.h, r.data)));
 	if (on('cirrus')) tasks.push(p.run('renderCirrus', { w: 1600, h: 500, seed: 12 }).then(r => save('cirrus', r.w, r.h, r.data)));
 	if (on('clouds')) tasks.push(strip('clouds', 460, [
-		[60, 120, { seed: 4, w: 560, h: 300, wispy: 0.6, tops: [[0.2, 0.34, 0.18], [0.42, 0.86, 0.24], [0.62, 0.62, 0.22], [0.82, 0.3, 0.16]] }],
-		[760, 20, { seed: 9, w: 330, h: 130, wispy: 0.6, tops: [[0.2, 0.36, 0.18], [0.45, 0.9, 0.2], [0.66, 0.6, 0.18], [0.86, 0.3, 0.13]] }],
-		[1010, 190, { seed: 15, w: 440, h: 210, wispy: 0.6, tops: [[0.18, 0.3, 0.16], [0.4, 0.62, 0.22], [0.62, 0.9, 0.22], [0.82, 0.42, 0.16]] }],
-		[1380, 40, { seed: 22, w: 210, h: 84, wispy: 0.6, tops: [[0.3, 0.6, 0.25], [0.6, 0.85, 0.28]] }],
+		[40, 10, { seed: 4, w: 600, h: 280, tops: [[0.1, 0.2, 0.12], [0.3, 0.5, 0.16], [0.5, 0.92, 0.17], [0.68, 0.6, 0.15], [0.88, 0.24, 0.13]] }],
+		[740, 30, { seed: 9, w: 330, h: 120, tops: [[0.14, 0.3, 0.14], [0.38, 0.86, 0.19], [0.62, 0.55, 0.17], [0.86, 0.26, 0.13]] }],
+		[1000, 80, { seed: 15, w: 480, h: 200, tops: [[0.12, 0.26, 0.13], [0.34, 0.56, 0.17], [0.58, 0.9, 0.18], [0.78, 0.46, 0.14], [0.92, 0.2, 0.09]] }],
+		[1370, 40, { seed: 22, w: 250, h: 84, tops: [[0.18, 0.4, 0.16], [0.46, 0.88, 0.2], [0.76, 0.44, 0.2]] }],
 	]));
 	if (on('bank')) tasks.push(strip('bank', 520, [
-		[-120, 210, { seed: 31, w: 760, h: 350, palette: BANK, wispy: 0.5, tops: [[0.14, 0.4, 0.14], [0.32, 0.88, 0.17], [0.5, 0.6, 0.18], [0.68, 0.72, 0.15], [0.86, 0.34, 0.14]] }],
-		[520, 330, { seed: 37, w: 560, h: 210, palette: BANK, wispy: 0.5, tops: [[0.16, 0.4, 0.16], [0.4, 0.8, 0.2], [0.64, 0.5, 0.18], [0.84, 0.36, 0.14]] }],
-		[880, 10, { seed: 44, w: 820, h: 570, palette: BANK, wispy: 0.5, tops: [[0.12, 0.26, 0.12], [0.28, 0.5, 0.15], [0.46, 0.92, 0.17], [0.62, 0.74, 0.16], [0.78, 0.46, 0.14], [0.9, 0.24, 0.1]] }],
+		[-120, 210, { seed: 31, w: 760, h: 350, palette: BANK, tops: [[0.14, 0.4, 0.14], [0.32, 0.88, 0.17], [0.5, 0.6, 0.18], [0.68, 0.72, 0.15], [0.86, 0.34, 0.14]] }],
+		[520, 330, { seed: 37, w: 560, h: 210, palette: BANK, tops: [[0.16, 0.4, 0.16], [0.4, 0.8, 0.2], [0.64, 0.5, 0.18], [0.84, 0.36, 0.14]] }],
+		[880, 10, { seed: 44, w: 820, h: 570, palette: BANK, tops: [[0.12, 0.26, 0.12], [0.28, 0.5, 0.15], [0.46, 0.92, 0.17], [0.62, 0.74, 0.16], [0.78, 0.46, 0.14], [0.9, 0.24, 0.1]] }],
 	]));
 	if (on('mountains')) tasks.push((async () => {
 		const H = 560, W = 1600 * S, img = new Float32Array(W * H * S * 4), bands = 16, h0 = 62; // h0: how much farmland sits below the mountains

@@ -3,8 +3,11 @@ document.getElementById('projects-list').innerHTML = Object.entries(PROJECTS).ma
 	<li>
 		<a class="entry" id="${id}" href="${p.url}" target="_blank" rel="noopener">
 			<div class="entry-head">
-				<h3>${p.title}</h3>
-				<span class="date">${p.date}</span>
+				<span class="icon">${p.logo ? `<img src="${p.logo}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p.icon}"/></svg>`}</span>
+				<div class="entry-title">
+					<h3>${p.title}</h3>
+					<span class="date">${p.date}</span>
+				</div>
 			</div>
 			<p class="summary">${p.summary}</p>
 			<span class="button">View project<svg class="arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>

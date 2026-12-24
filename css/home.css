@@ -35,7 +35,7 @@ h1, h2, h3 { font-family: Outfit, "Nunito Sans", sans-serif; font-weight: 600; l
 }
 @keyframes drift { to { transform: translate3d(var(--tile), 0, 0); } }
 .cirrus { --tile: calc(var(--w) * 1.25); --shape: .3125; --pace: 420s; top: 0; background-image: url(../imgs/scene/cirrus.webp); }
-.bank { --tile: calc(var(--w) * 1.15); --shape: .325; --pace: 600s; animation-delay: -70s; bottom: calc(var(--horizon) + var(--w) * .035); background-image: url(../imgs/scene/bank.webp); }
+.bank { --tile: calc(var(--w) * 1.15); --shape: .325; --pace: 600s; animation-delay: -70s; bottom: calc(var(--horizon) + var(--w) * .015); background-image: url(../imgs/scene/bank.webp); }
 .clouds { --tile: calc(var(--w) * 1.35); --shape: .2875; --pace: 260s; animation-delay: -150s; top: -1lvh; background-image: url(../imgs/scene/clouds.webp); }
 .mountains {
 	position: absolute; bottom: calc(var(--horizon) - var(--w) * .035); left: calc((100vw - var(--w)) * .72);
@@ -78,7 +78,10 @@ h1 { font-weight: 700; font-size: clamp(3.250rem, 8.500vw, 9rem); line-height: .
 	transition: background-color .2s ease;
 }
 .arrow { flex: none; width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
-.scroll-cue { margin-top: 2rem; }
+.intro-links { display: flex; align-items: center; gap: .6rem; margin-top: 2rem; }
+.round { justify-content: center; width: 2.765rem; height: 2.765rem; padding: 0; } /* as tall as the pill */
+.round svg { width: 1.3rem; height: 1.3rem; }
+.round .line { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 #projects { padding: 6vh var(--gutter) 0; scroll-margin-top: 0; }
 #projects-list { list-style: none; display: grid; gap: clamp(6rem, 24vh, 14rem); }
@@ -87,18 +90,28 @@ h1 { font-weight: 700; font-size: clamp(3.250rem, 8.500vw, 9rem); line-height: .
 	display: flex; flex-direction: column; align-items: flex-start; gap: .75rem;
 	max-width: 42rem; color: var(--ink); text-decoration: none;
 }
-.entry-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1.250rem; }
+.entry-head { display: flex; align-items: center; gap: 1.1rem; }
+.entry-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1.250rem; }
+.icon {
+	flex: none; display: grid; place-items: center; overflow: hidden;
+	width: clamp(3.500rem, 5vw, 4.500rem); aspect-ratio: 1; border-radius: 24%;
+	background: #fff;
+}
+.icon img { width: 72%; height: 72%; object-fit: contain; }
+#lai .icon img { width: 82%; height: 82%; clip-path: inset(2.5% round 21%); } /* trims off the app icon's own outline */
+.icon svg { width: 58%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 h3 { font-size: clamp(2.250rem, 4vw, 4rem); line-height: 1.05; }
-.date { font: 600 .95rem/1.4 "IBM Plex Mono", ui-monospace, monospace; white-space: nowrap; }
+.date { font-size: 1.100rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
 .summary { max-width: 52ch; font-size: 1.200rem; font-weight: 600; text-wrap: pretty; }
 
 @media (hover: hover) {
-	.entry:hover .button, .scroll-cue:hover { background: #3a3350; }
+	.entry:hover .button, .button:hover { background: #3a3350; }
 	.entry:hover .arrow { transform: translateX(4px); }
 	.scroll-cue:hover .arrow { transform: translateY(3px); }
 }
-.entry:active .button, .scroll-cue:active { background: #4c4468; }
+.entry:active .button, .button:active { background: #4c4468; }
 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; border-radius: 2px; }
+.button:focus-visible { outline-offset: 3px; border-radius: 99px; }
 
 .contact { padding: clamp(8rem, 34vh, 18rem) var(--gutter) 46vh; }
 .contact h2 { font-size: clamp(2.250rem, 4vw, 4rem); line-height: 1.1; margin-bottom: 1rem; }

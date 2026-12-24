@@ -1,10 +1,10 @@
 /* Project content. Strings are HTML.
- * The list on the home page uses title, date, summary and url.
- * tagline, overview, details, logo and photos aren't shown yet: they're kept for the project detail view.
+ * The list on the home page uses title, date, summary, url, and logo (an image) or icon (an SVG path, 24 x 24).
+ * tagline, overview, details and photos aren't shown yet: they're kept for the project detail view.
  */
 const PROJECTS = {
 	ilybyidiom: {
-		date: '2026 – now',
+		date: 'Jan 2026 – now',
 		summary: 'A personal alarm re-imagined, supporting older Australians who live alone. A wearable pendant calls for help, and a voice assistant dock handles calls, reminders and company.',
 		title: 'ILY by Idiom', url: 'https://idiom.technology', logo: 'imgs/ily-logo.png',
 		tagline: 'The personal alarm re-imagined.',
@@ -27,7 +27,7 @@ const PROJECTS = {
 		],
 	},
 	lai: {
-		date: '2025 – 2026', // TODO: confirm
+		date: 'Aug 2025 – Dec 2025',
 		summary: 'An app that saves social media posts to a map. It works out where a post was taken, so you can browse saved places instead of scrolling a list.',
 		title: 'Lai', url: 'https://apps.apple.com/au/app/lai/id6751134068', logo: 'imgs/lai-logo.webp',
 		tagline: 'Save social media posts to a map.',
@@ -42,9 +42,9 @@ const PROJECTS = {
 		],
 	},
 	postrax: {
-		date: 'From January 2024', // TODO: confirm end date
+		date: '2023',
 		summary: 'Automatic scoring for yacht racing, built on a custom RTK GNSS system. Covers the tracking hardware, the embedded software and the web app.',
-		title: 'PosTrax', url: 'https://postrax.com.au/', logo: null,
+		title: 'PosTrax', url: 'https://postrax.com.au/', icon: 'M12 3v13M12 4l6.5 9.5H12M9.5 7.5 5.5 13.5h4M3.5 16.5h17L18 20.5H6z', // sailing boat
 		tagline: 'Automatic scoring for yacht racing.',
 		overview: `<p>PosTrax automatically scores yacht races using a custom RTK GNSS system.</p>
 			<p>TODO: more detail.</p>`,
@@ -52,9 +52,9 @@ const PROJECTS = {
 		photos: [],
 	},
 	microqwen: {
-		date: 'From January 2025',
+		date: '2025',
 		summary: 'An inference engine for the Qwen2.5 0.5B language model, written from scratch in C to learn how language models work under the hood.',
-		title: 'MicroQwen', url: 'https://github.com/ju-lewis/MicroQwen', logo: null,
+		title: 'MicroQwen', url: 'https://github.com/ju-lewis/MicroQwen', icon: 'M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM10 10h4v4h-4zM9.5 6V3M14.5 6V3M9.5 21v-3M14.5 21v-3M6 9.5H3M6 14.5H3M21 9.5h-3M21 14.5h-3', // chip
 		tagline: 'Qwen2.5 0.5B inference, from scratch in C.',
 		overview: `<p>A simple inference engine for the Qwen2.5 0.5B language model, written from scratch in C.</p>
 			<p>TODO: more detail.</p>`,
@@ -62,9 +62,9 @@ const PROJECTS = {
 		photos: [],
 	},
 	helium: {
-		date: '2025', // TODO: confirm
+		date: '2025',
 		summary: 'A small and simple HTTP server library, written in Rust.',
-		title: 'Helium', url: 'https://github.com/ju-lewis/helium', logo: null,
+		title: 'Helium', url: 'https://github.com/ju-lewis/helium', icon: 'M12 2.5c3.3 0 5.8 2.6 5.8 6 0 3.7-2.9 7-5.8 7s-5.8-3.3-5.8-7c0-3.4 2.5-6 5.8-6zM10.7 17.5 12 15.5l1.3 2zM12 17.5c0 1.5-1.5 1.5-1.5 2.7s1.5 1 1.5 2M14.7 7.8A2.8 2.8 0 0 0 12.5 5.5', // balloon
 		tagline: 'A small HTTP server library in Rust.',
 		overview: `<p>A small and simple HTTP server library written in Rust.</p>
 			<p>TODO: more detail.</p>`,
@@ -72,9 +72,9 @@ const PROJECTS = {
 		photos: [],
 	},
 	startbase: {
-		date: 'From May 2023', // TODO: confirm end date
+		date: 'May 2023 - Nov 2025',
 		summary: 'A CRM and booking platform for small businesses. Bookings, reminders, Google reviews and ad campaigns, all in one place.',
-		title: 'Startbase', url: 'https://startbase.site', logo: null,
+		title: 'Startbase', url: 'https://startbase.site', icon: 'M6 5h12a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 3v4M16 3v4M4 10h16M9 15.2l2.2 2.2L15.2 13.2', // calendar
 		tagline: 'CRM and booking platform for small businesses.',
 		overview: `<p>Startbase gives small businesses one place to run the day-to-day: bookings, reminders,
 			Google reviews and ad campaigns, with an overview dashboard showing how the business is tracking.</p>
@@ -86,9 +86,9 @@ const PROJECTS = {
 		],
 	},
 	playground: {
-		date: 'From 2024',
+		date: 'Ongoing',
 		summary: 'Small web-native experiments, including a handwritten digit classifier that trains in your browser and a game of Asteroids.',
-		title: 'Playground', url: 'experiments.html', logo: null,
+		title: 'Playground', url: 'experiments.html', icon: 'M9 3h6M10 3v6.5L4.8 18.3A1.8 1.8 0 0 0 6.3 21h11.4a1.8 1.8 0 0 0 1.5-2.7L14 9.5V3M7.3 15h9.4', // flask
 		tagline: 'Small web-native experiments.',
 		overview: `<p>A collection of small web-native projects I've worked on.</p>`,
 		details: { Type: 'Web experiments', Stack: 'HTML, CSS, JS' },
