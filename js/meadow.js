@@ -3,9 +3,10 @@
  * blades and lighten them together, and roll away towards the mountains.
  *
  * Something can stand in the grass: pass its element, and call this once for a canvas behind it
- * (part 'back') and once for a canvas in front ('front'). The grass is shorter and shaded beneath it.
+ * (part 'back') and once for a canvas in front ('front'). The footprint is where it meets the ground,
+ * as fractions of the element: middle x and y, half width, half depth. The grass is shorter and shaded beneath it.
  */
-function startMeadow(canvas, standing, part = 'back') {
+function startMeadow(canvas, standing, part = 'back', footprint = [0.52, 0.91, 0.46, 0.13]) {
 	const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
 	if (!gl) return; // the plain green behind the canvas stays
 
@@ -168,7 +169,8 @@ function startMeadow(canvas, standing, part = 'back') {
 		canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
 		if (standing) {
 			const box = standing.getBoundingClientRect(), own = canvas.getBoundingClientRect();
-			stand = [box.left - own.left + box.width * 0.52, box.bottom - own.top - box.height * 0.09, box.width * 0.46, box.height * 0.13];
+			const [x, y, w, d] = footprint;
+			stand = [box.left - own.left + box.width * x, box.top - own.top + box.height * y, box.width * w, box.height * d];
 		}
 		plant();
 	}

@@ -51,6 +51,13 @@ h1, h2, h3 { font-family: Outfit, "Nunito Sans", sans-serif; font-weight: 600; l
 	background: url(../imgs/scene/ship.webp) 0 0 / 100% 100% no-repeat;
 }
 
+/* A field workshop, standing where the ship was. Painted by tools/paint-workshop.js.
+   To bring the ship back, change class="workshop" to class="ship" in index.html. */
+.workshop {
+	position: absolute; right: 3vw; bottom: 5lvh; width: min(46vw, 78lvh); aspect-ratio: 2186 / 1079;
+	background: url(../imgs/scene/workshop.webp) 0 0 / 100% 100% no-repeat;
+}
+
 /* Frosted glass behind the text column. js/home.js takes --frost from 0 to 1 as the intro scrolls away. */
 .frost {
 	--solid: calc(var(--gutter) + 42rem); /* the width of the text; past it the glass fades out */
@@ -126,6 +133,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; border-rad
 	.clouds { background-image: url(../imgs/scene/clouds-small.webp); }
 	.mountains { background-image: url(../imgs/scene/mountains-small.webp); }
 	.ship { right: 0; bottom: 11lvh; width: min(98vw, 98lvh); background-image: url(../imgs/scene/ship-small.webp); }
+	.workshop { right: 2vw; bottom: 7lvh; width: min(92vw, 78lvh); background-image: url(../imgs/scene/workshop-small.webp); }
 }
 
 @media (prefers-reduced-motion: reduce) {

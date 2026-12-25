@@ -14,16 +14,19 @@ document.getElementById('projects-list').innerHTML = Object.entries(PROJECTS).ma
 		</a>
 	</li>`).join('');
 
-const ship = document.querySelector('.ship');
-startMeadow(document.querySelector('.meadow.behind'), ship, 'back');
-startMeadow(document.querySelector('.meadow.before'), ship, 'front');
+// What's standing in the meadow, and where it meets the ground: middle x and y, half width, half depth,
+// as fractions of its image. Swap the class in index.html to change which one is shown.
+const FOOTPRINTS = { ship: [0.52, 0.91, 0.46, 0.13], workshop: [0.5, 0.84, 0.5, 0.18] };
+const standing = document.querySelector('.ship, .workshop'), footprint = FOOTPRINTS[standing.className];
+startMeadow(document.querySelector('.meadow.behind'), standing, 'back', footprint);
+startMeadow(document.querySelector('.meadow.before'), standing, 'front', footprint);
 
 // Frost the text side of the scene as the intro gives way to the projects.
 const frost = document.querySelector('.frost');
 let frostQueued = false;
 function setFrost() {
 	frostQueued = false;
-	// In screen heights. Sooner on phones, where the first project scrolls up over the ship.
+	// In screen heights. Sooner on phones, where the first project scrolls up over the workshop.
 	const [from, to] = innerWidth <= 820 ? [0.02, 0.3] : [0.08, 0.75];
 	const t = Math.min(1, Math.max(0, (scrollY / innerHeight - from) / (to - from)));
 	const amount = t * t * (3 - 2 * t);
