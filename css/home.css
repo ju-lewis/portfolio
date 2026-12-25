@@ -54,7 +54,7 @@ h1, h2, h3 { font-family: Outfit, "Nunito Sans", sans-serif; font-weight: 600; l
 /* A field workshop, standing where the ship was. Painted by tools/paint-workshop.js.
    To bring the ship back, change class="workshop" to class="ship" in index.html. */
 .workshop {
-	position: absolute; right: 3vw; bottom: 5lvh; width: min(46vw, 78lvh); aspect-ratio: 2186 / 1079;
+	position: absolute; right: 2vw; bottom: 4lvh; width: min(54vw, 92lvh); aspect-ratio: 2571 / 1307;
 	background: url(../imgs/scene/workshop.webp) 0 0 / 100% 100% no-repeat;
 }
 
@@ -133,7 +133,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; border-rad
 	.clouds { background-image: url(../imgs/scene/clouds-small.webp); }
 	.mountains { background-image: url(../imgs/scene/mountains-small.webp); }
 	.ship { right: 0; bottom: 11lvh; width: min(98vw, 98lvh); background-image: url(../imgs/scene/ship-small.webp); }
-	.workshop { right: 2vw; bottom: 7lvh; width: min(92vw, 78lvh); background-image: url(../imgs/scene/workshop-small.webp); }
+	.workshop { right: 1vw; bottom: 7lvh; width: min(98vw, 92lvh); background-image: url(../imgs/scene/workshop-small.webp); }
 }
 
 @media (prefers-reduced-motion: reduce) {

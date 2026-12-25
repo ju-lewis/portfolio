@@ -16,7 +16,7 @@ document.getElementById('projects-list').innerHTML = Object.entries(PROJECTS).ma
 
 // What's standing in the meadow, and where it meets the ground: middle x and y, half width, half depth,
 // as fractions of its image. Swap the class in index.html to change which one is shown.
-const FOOTPRINTS = { ship: [0.52, 0.91, 0.46, 0.13], workshop: [0.5, 0.84, 0.5, 0.18] };
+const FOOTPRINTS = { ship: [0.52, 0.91, 0.46, 0.13], workshop: [0.5, 0.87, 0.5, 0.15] };
 const standing = document.querySelector('.ship, .workshop'), footprint = FOOTPRINTS[standing.className];
 startMeadow(document.querySelector('.meadow.behind'), standing, 'back', footprint);
 startMeadow(document.querySelector('.meadow.before'), standing, 'front', footprint);

@@ -3,17 +3,17 @@
  *   tools/paint-workshop.sh                          (paints it and puts it on the page)
  *   node tools/paint-workshop.js <output folder>     (just writes workshop.png, needs ffmpeg)
  *
- * A travelling engineer's field workshop: a deck of boards, a folding desk with a cutting mat, and two
- * flying wings. Built and painted the same way as the ship (tools/paint-ship.js): flat panels in 3D,
+ * A travelling engineer's field workshop: a deck of boards, a folding desk with a cutting mat, two
+ * flying wings and a 3D printer. Built and painted the same way as the ship (tools/paint-ship.js): flat panels in 3D,
  * a few flat tones with brushy joins, cool blue shadows, no outlines.
  * Space: x to the right along the desk, y up from the ground, z towards the viewer. One unit is a metre.
  */
 const { spawnSync } = require('child_process');
 const path = require('path');
 const OUT = process.argv[2] || '.';
-const W = 2300, H = 1500, SS = 2;                   // output pixels, supersampling
+const W = 2800, H = 1700, SS = 2;                   // output pixels, supersampling
 const YAW = 0.32, EYE = 2.9, DIST = 11, ZOOM = 6100;// how far it's turned, eye height, distance, size
-const CX = 1190, GROUND = 1080;                     // where the middle of the deck lands in the image
+const CX = 1190, GROUND = 1250;                     // where the middle of the deck lands in the image
 
 // ---------- helpers ----------
 const hex = s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
@@ -31,13 +31,15 @@ const PAINT = {
 	dark: ['#35527a', '#42638c', '#567ba3', '#7296b6', '#98b6c9'], metal: ['#7295b5', '#97b3c6', '#bccdd4', '#dfe5e0', '#fbf8ec'],
 	black: ['#2c4468', '#35527a', '#3d5c85', '#476890', '#5f84a8'], glass: ['#246a9c', '#3a8dbd', '#63b3d6', '#a6dbe9', '#f1fbf5'],
 	board: ['#6d6480', '#97776f', '#c39768', '#dfb67c', '#f3d6a0'], top: ['#7d6a7c', '#b08466', '#d9a869', '#efc98c', '#fbe3b4'],
+	ink: ['#1b2438', '#222d45', '#2a3752', '#374663', '#4d5f80'],
+	leaf: ['#2f7d6a', '#45996a', '#6bb566', '#9ccf6c', '#cfe89a'],
 	mat: ['#1d4f93', '#2360aa', '#2b72c0', '#3582d0', '#56a0e0'], grid: ['#5b8fca', '#74a8da', '#92c1e8', '#b4d8f2', '#d4ebf8'],
 };
 const SKY = hex('#a9d8ee'), GRASS = hex('#a5c65a');
 for (const k in PAINT) PAINT[k] = PAINT[k].map(hex);
 
 // ---------- building ----------
-// A face can have `look`: given a point on it, the paint there and how much lighter or darker it is.
+// A `veil` face is see-through, by that much. A face can also have `look`: given a point on it, the paint there and how much lighter or darker it is.
 const faces = [], face = (pts, paint, o = {}) => faces.push({ pts, paint, ...o });
 const both = fn => { fn(1); fn(-1); };
 function slab(pts, thick, paint, o = {}) { // a flat outline with thickness
@@ -60,15 +62,15 @@ function tube(a, b, r0, r1, paint, sides = 16) {
 }
 
 // Deck: loose boards on bearers, a little uneven at the ends.
-const FLOOR = 0.17, DX = 1.72, DZ = 1.12, ROWS = 13;
-for (const x of [-1.55, -0.52, 0.52, 1.55]) box([x - 0.045, x + 0.045], [0.05, 0.135], [-DZ + 0.04, DZ - 0.04], 'board', { tone: -0.12 });
-for (const x of [-1.55, -0.52, 0.52, 1.55]) for (const z of [-0.98, 0.98]) box([x - 0.08, x + 0.08], [-0.03, 0.06], [z - 0.08, z + 0.08], 'dark');
+const FLOOR = 0.17, LEFT = -1.72, RIGHT = 2.42, BEARERS = [-1.55, -0.6, 0.35, 1.3, 2.25], DZ = 1.12, ROWS = 13;
+for (const x of BEARERS) box([x - 0.045, x + 0.045], [0.05, 0.135], [-DZ + 0.04, DZ - 0.04], 'board', { tone: -0.12 });
+for (const x of BEARERS) for (const z of [-0.98, 0.98]) box([x - 0.08, x + 0.08], [-0.03, 0.06], [z - 0.08, z + 0.08], 'dark');
 for (let i = 0; i < ROWS; i++) {
-	const step = DZ * 2 / ROWS, z = -DZ + i * step, joint = [-0.52, 0.52, 1.0][i % 3] * (i % 2 ? 1 : -1), l = -DX + (hash(i, 1, 5) - 0.5) * 0.08, r = DX + (hash(i, 2, 5) - 0.5) * 0.08;
+	const step = DZ * 2 / ROWS, z = -DZ + i * step, joint = [0.35, 1.3, -0.6, 1.3, -0.6][i % 5], l = LEFT + (hash(i, 1, 5) - 0.5) * 0.08, r = RIGHT + (hash(i, 2, 5) - 0.5) * 0.08;
 	[[l, joint - 0.004], [joint + 0.004, r]].forEach(([a, b], k) => {
 		const s = i * 2 + k;
 		box([a, b], [0.135, FLOOR], [z + 0.006, z + step - 0.006], 'board', { tone: (hash(s, 3, 5) - 0.5) * 0.17, look: p => {
-			if ([-1.55, -0.52, 0.52, 1.55].some(x => Math.abs(p[0] - x) < 0.008) && Math.abs(Math.abs(p[2] - z - step / 2) - 0.045) < 0.008) return ['dark', -0.2]; // screws
+			if (BEARERS.some(x => Math.abs(p[0] - x) < 0.008) && Math.abs(Math.abs(p[2] - z - step / 2) - 0.045) < 0.008) return ['dark', -0.2]; // screws
 			if (Math.min(p[2] - z, z + step - p[2]) < 0.0115) return ['board', -0.36]; // the gap between boards
 			return ['board', noise(p[0] * 2.2, p[2] * 75, s) > 0.76 ? -0.13 : 0]; // grain
 		} });
@@ -76,15 +78,15 @@ for (let i = 0; i < ROWS; i++) {
 }
 
 // Folding desk: a thick timber top on metal A-frames.
-const TOP = FLOOR + 0.8, TX = 1.08, BACK = -0.86, FRONT = 0.08, MAT = { x: 0.72, z0: -0.78, z1: 0.0 };
-box([-TX, TX], [TOP - 0.05, TOP], [BACK, FRONT], 'top', { tone: 0.05, look: p => ['top', noise(p[0] * 1.6, p[2] * 45, 77) > 0.74 ? -0.1 : 0] });
-both(s => {
-	const x = s * (TX - 0.14), mid = (BACK + FRONT) / 2;
+const TOP = FLOOR + 0.8, DESK = [-1.08, 1.84], BACK = -0.86, FRONT = 0.08, MAT = { x: 0.72, z0: -0.78, z1: 0.0 };
+box(DESK, [TOP - 0.05, TOP], [BACK, FRONT], 'top', { tone: 0.05, look: p => ['top', noise(p[0] * 1.6, p[2] * 45, 77) > 0.74 ? -0.1 : 0] });
+[DESK[0] + 0.14, DESK[1] - 0.14].forEach(x => {
+	const mid = (BACK + FRONT) / 2;
 	for (const e of [-1, 1]) { tube([x, TOP - 0.05, mid + e * 0.2], [x, FLOOR, mid + e * 0.42], 0.021, 0.021, 'metal'); tube([x, FLOOR + 0.03, mid + e * 0.412], [x, FLOOR, mid + e * 0.42], 0.032, 0.032, 'dark'); }
 	tube([x, FLOOR + 0.27, mid - 0.345], [x, FLOOR + 0.27, mid + 0.345], 0.015, 0.015, 'metal');
 	box([x - 0.035, x + 0.035], [TOP - 0.11, TOP - 0.05], [mid - 0.25, mid + 0.25], 'orange');
 });
-tube([-TX + 0.14, FLOOR + 0.27, -0.6], [TX - 0.14, FLOOR + 0.27, -0.6], 0.014, 0.014, 'metal');
+tube([DESK[0] + 0.14, FLOOR + 0.27, -0.6], [DESK[1] - 0.14, FLOOR + 0.27, -0.6], 0.014, 0.014, 'metal');
 
 // Cutting mat: blue, with a pale grid, heavier every few lines, and a border.
 box([-MAT.x, MAT.x], [TOP, TOP + 0.008], [MAT.z0, MAT.z1], 'mat', { look: p => {
@@ -105,19 +107,24 @@ function station(s) { // smooth curve through the stations
 	return [1, 2, 3, 4].map(k => { const m0 = i || k > 0 ? (b[k] - p[k]) / (b[0] - p[0]) * w : 0, m1 = q === b ? b[k] - a[k] : (q[k] - a[k]) / (q[0] - a[0]) * w; return (2 * t ** 3 - 3 * t * t + 1) * a[k] + (t ** 3 - 2 * t * t + t) * m0 + (3 * t * t - 2 * t ** 3) * b[k] + (t ** 3 - t * t) * m1; });
 }
 const HALF = 0.7;
-function flyingWing(on, livery) {
+function flyingWing(on, livery, from = -1) { // from: where along the span to start; past 0 it's only the end of the right wing
 	const k = on.size, P = p => place(on, p.map(v => v * k)), CH = 30, SP = 120;
 	const foil = c => 5 * (0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c ** 3 - 0.1036 * c ** 4);
 	const point = (s, c, up) => { const [le, chord, thick, y] = station(s); return P([s * HALF, y + thick * foil(c) * (up > 0 ? 1.25 : -0.75), le + chord * c]); };
 	const look = p => { const [X, , z] = local(on, p).map(v => v / k), s = Math.min(1, Math.abs(X) / HALF), [le, chord] = station(s); return livery(s, clamp((z - le) / chord), z, X); };
 	for (let i = 0; i < SP; i++) for (let j = 0; j < CH; j++) for (const up of [1, -1]) {
-		const a = i / SP * 2 - 1, b = (i + 1) / SP * 2 - 1, c0 = (j / CH) ** 1.6, c1 = ((j + 1) / CH) ** 1.6;
+		const a = mix(from, 1, i / SP), b = mix(from, 1, (i + 1) / SP), c0 = (j / CH) ** 1.6, c1 = ((j + 1) / CH) ** 1.6;
 		face([point(a, c0, up), point(b, c0, up), point(b, c1, up), point(a, c1, up)], up > 0 ? 'cream' : 'dark', { round: true, look: up > 0 ? look : null });
 	}
 	both(s => { // raked winglets, leaning out
+		if (s < from) return;
 		const F = (y, z) => P([s * (HALF + 0.004 + y * 0.28), 0.036 + y, z]);
 		slab([F(-0.02, 0.35), F(0.03, 0.375), F(0.17, 0.49), F(0.175, 0.56), F(0.03, 0.49), F(-0.02, 0.46)], on.x.map(v => v * 0.011 * k), 'orange', { look: p => { const y = local(on, p)[1] / k; return [y > 0.135 && y < 0.165 ? 'cream' : 'orange', 0]; } });
 	});
+	if (from > 0) { // close the cut end
+		const cs = Array.from({ length: CH + 1 }, (_, j) => j / CH); face([...cs.map(c => point(from, c, 1)), ...cs.reverse().map(c => point(from, c, -1))], 'orange');
+		return;
+	}
 	// Motor pod and folding prop behind, camera in the nose.
 	tube(P([0, 0.022, 0.17]), P([0, 0.02, 0.3]), 0.03 * k, 0.027 * k, 'dark', 20); tube(P([0, 0.02, 0.305]), P([0, 0.02, 0.345]), 0.023 * k, 0.006 * k, 'orange', 20);
 	both(s => slab([[0.012, 0.012], [0.05, 0.036], [0.13, 0.03], [0.165, 0.02], [0.12, 0.012], [0.04, 0.006]].map(([x, y]) => P([x * s, 0.02 + (y - 0.02) * s, 0.315])), on.z.map(v => v * 0.005 * k), 'black'));
@@ -161,10 +168,67 @@ both(s => { const q = place(A, [0.13 * s, 0, 0.1]); box([-0.02, 0.02], [TOP + 0.
 	const K = frame([-0.9, TOP, -0.3], 0.5, 0);
 	box([-0.05, 0.05], [0, 0.05], [-0.085, 0.085], 'orange', { look: p => { const z = local(K, p)[2]; return [z > 0.02 && z < 0.055 ? 'cream' : 'orange', 0]; } }, K);
 	tube([-0.98, TOP + 0.014, -0.62], [-0.9, TOP + 0.014, -0.68], 0.014, 0.014, 'orange', 12); tube([-0.9, TOP + 0.014, -0.68], [-0.8, TOP + 0.014, -0.755], 0.005, 0.005, 'metal', 8);
-	const C = frame([1.27, FLOOR, 0.36], -0.22, 0);
+	const C = frame([1.98, FLOOR, 0.38], -0.22, 0);
 	box([-0.23, 0.23], [0, 0.18], [-0.13, 0.13], 'dark', { look: p => { const [x, y] = local(C, p); return [Math.abs(y - 0.12) < 0.006 ? 'black' : 'dark', Math.abs(Math.abs(x) - 0.17) < 0.016 ? -0.12 : 0]; } }, C);
 	both(s => box([0.115 * s - 0.024, 0.115 * s + 0.024], [0.095, 0.145], [0.13, 0.143], 'orange', {}, C));
 	both(s => box([0.085 * s - 0.012, 0.085 * s + 0.012], [0.18, 0.215], [-0.015, 0.015], 'black', {}, C)); box([-0.097, 0.097], [0.205, 0.225], [-0.016, 0.016], 'black', {}, C);
+}
+
+// 3D printer: a glass-fronted box, part way through printing a full-size wingtip, with a four-spool feeder on top.
+{
+	const P = { ...WORLD, at: [1.43, TOP, -0.4] }, hw = 0.25, hd = 0.24, y0 = 0.02, y1 = 0.58, part = (x, y, z, paint, o) => box(x, y, z, paint, o, P);
+	both(s => { for (const z of [-0.18, 0.18]) part([s * 0.2 - 0.025, s * 0.2 + 0.025], [0, y0], [z - 0.025, z + 0.025], 'black'); });
+	part([-hw, hw], [y0, y0 + 0.055], [-hd, hd], 'metal'); part([-hw, hw], [y1 - 0.02, y1], [-hd, hd], 'metal');
+	both(s => part([s * (hw - 0.0125) - 0.0125, s * (hw - 0.0125) + 0.0125], [y0 + 0.055, y1 - 0.02], [-hd, hd], 'metal', { look: p => { // cooling slots
+		const [, y, z] = local(P, p); return z < -0.03 && z > -0.17 && y > 0.36 && y < 0.5 && (y * 48) % 1 < 0.42 ? ['black', 0] : ['metal', 0]; } }));
+	part([-hw + 0.02, hw - 0.02], [y0 + 0.05, y1 - 0.01], [-hd, -hd + 0.02], 'dark', { tone: 0.12 });
+	// Front: a dark fascia with the touchscreen, and the frame around the door.
+	part([-hw, hw], [y1 - 0.105, y1 - 0.004], [hd - 0.02, hd + 0.008], 'black', { look: p => {
+		const [x, y] = local(P, p); if (x > -0.215 && x < -0.075 && y > y1 - 0.09 && y < y1 - 0.02) return y < y1 - 0.074 && x < -0.12 ? ['orange', 0.2] : ['glass', 0.15];
+		return ['black', 0]; } });
+	both(s => part([s * (hw - 0.011) - 0.011, s * (hw - 0.011) + 0.011], [y0 + 0.05, y1 - 0.1], [hd - 0.015, hd + 0.008], 'black')); part([-hw, hw], [y0 + 0.045, y0 + 0.068], [hd - 0.015, hd + 0.008], 'black');
+	// Inside: bed, rails, print head, and the wingtip lying flat, cut end towards the door, winglet standing up behind.
+	part([-0.19, 0.19], [0.1, 0.115], [-0.18, 0.18], 'black', { tone: 0.35 });
+	part([-0.225, 0.225], [0.405, 0.42], [-0.09, -0.07], 'metal', { tone: 0.3 }); part([0.08, 0.17], [0.355, 0.45], [-0.08, -0.01], 'cream', { tone: 0.15 }); part([0.113, 0.137], [0.325, 0.355], [-0.055, -0.035], 'orange', { tone: 0.2 });
+	{
+		const k = 0.95, cut = 0.78, on = frame([0, 0, 0], 1.35, 0, k);
+		on.at = sub(place(P, [-0.025, 0.115, 0]), place(on, [0.655 * k, 0.015 * k, 0.365 * k])); // middle of the part to the middle of the bed
+		flyingWing(on, (...a) => { const [paint, tint] = orange(...a); return [paint, tint + 0.2]; }, cut);
+	}
+	face([[-hw + 0.02, y0 + 0.066], [hw - 0.02, y0 + 0.066], [hw - 0.02, y1 - 0.104], [-hw + 0.02, y1 - 0.104]].map(([x, y]) => place(P, [x, y, hd + 0.004])), 'glass', { veil: 0.16, look: p => { // reflections
+		const [x, y] = local(P, p), g = x * 0.8 - y * 0.5 + 0.21; return ['glass', (g > 0 && g < 0.05) || (g > 0.065 && g < 0.08) ? 9 : 0]; } });
+	part([-hw + 0.033, -hw + 0.045], [0.24, 0.35], [hd + 0.006, hd + 0.02], 'metal');
+
+	// The feeder: a tray holding four spools under a smoked, rounded lid.
+	const Y = y1 + 0.012, aw = 0.2, ad = 0.15;
+	part([-aw + 0.02, aw - 0.02], [y1, Y], [-ad + 0.02, ad - 0.02], 'black'); part([-aw, aw], [Y, Y + 0.075], [-ad, ad], 'metal', { look: p => { const [x, y, z] = local(P, p); return z > ad - 0.004 && Math.abs(y - Y - 0.036) < 0.02 && Math.abs(x) < 0.17 ? ['black', Math.abs(y - Y - 0.036) < 0.006 && Math.abs(Math.abs(Math.abs(x) - 0.0825) - 0.0425) < 0.006 ? 0.6 : 0] : ['metal', 0]; } });
+	['orange', 'cream', 'mat', 'leaf'].forEach((paint, i) => {
+		const x = -0.129 + i * 0.086, at = dx => place(P, [x + dx, Y + 0.095, 0]);
+		tube(at(-0.026), at(0.026), 0.084, 0.084, paint, 40); both(s => tube(at(s * 0.026), at(s * 0.031), 0.096, 0.096, 'black', 40)); tube(at(0.031), at(0.033), 0.034, 0.034, 'metal', 24);
+	});
+	const arc = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI; return [Y + 0.075 + 0.13 * Math.sin(a) ** 0.7, ad * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.7]; }), L = arc.map(([y, z]) => place(P, [-aw, y, z])), R = arc.map(([y, z]) => place(P, [aw, y, z]));
+	for (let i = 0; i < 12; i++) face([L[i], R[i], R[i + 1], L[i + 1]], 'glass', { veil: 0.3, round: true, look: i === 3 ? () => ['glass', 9] : null });
+	face(R, 'glass', { veil: 0.34, round: true });
+	both(s => { const e = s > 0 ? R : L; for (let i = 0; i < 12; i++) tube(e[i], e[i + 1], 0.005, 0.005, 'dark', 6); });
+}
+
+// Portable power station behind the tool case, and the cable from it up over the end of the desk to the back of the printer.
+{
+	const B = frame([2.1, FLOOR, -0.2], -0.12, 0), part = (x, y, z, paint, o) => box(x, y, z, paint, o, B);
+	both(s => part([0.12 * s - 0.03, 0.12 * s + 0.03], [0, 0.015], [-0.1, 0.1], 'ink'));
+	part([-0.18, 0.18], [0.015, 0.27], [-0.12, 0.12], 'metal', { look: p => { const [, y] = local(B, p); return y < 0.06 ? ['orange', 0] : ['metal', 0]; } });
+	part([-0.165, 0.165], [0.075, 0.255], [0.12, 0.126], 'black', { look: p => { // screen, charge bar and sockets
+		const [x, y] = local(B, p);
+		if (Math.abs(x) < 0.055 && y > 0.18 && y < 0.24) return y < 0.198 && y > 0.187 && x < 0.03 && x > -0.045 ? ['leaf', 0.1] : ['glass', 0.1];
+		for (const [u, v] of [[-0.115, 0.21], [-0.115, 0.125], [0.115, 0.21], [0.115, 0.125]]) if (Math.hypot(x - u, y - v) < 0.026) return ['metal', 0];
+		return ['black', 0]; } });
+	both(s => part([0.15 * s - 0.014, 0.15 * s + 0.014], [0.27, 0.315], [-0.02, 0.02], 'black')); part([-0.164, 0.164], [0.305, 0.328], [-0.022, 0.022], 'black');
+	const plug = place(B, [-0.115, 0.21, 0.126]), out = place(B, [-0.115, 0.21, 0.165]); tube(plug, out, 0.02, 0.016, 'ink', 14);
+	const run = [out, place(B, [-0.13, 0.17, 0.215]), [1.92, FLOOR + 0.03, 0.05], [1.84, FLOOR + 0.01, -0.12], [1.8, FLOOR + 0.012, -0.36], [1.9, FLOOR + 0.12, -0.56], [1.915, FLOOR + 0.45, -0.6], [1.89, TOP - 0.05, -0.6], [1.83, TOP + 0.02, -0.61], [1.74, TOP + 0.011, -0.65], [1.62, TOP + 0.011, -0.75], [1.52, TOP + 0.03, -0.77], [1.47, TOP + 0.09, -0.7], [1.47, TOP + 0.1, -0.64]];
+	const curve = []; // smooth line through those points
+	for (let i = 0; i + 1 < run.length; i++) { const a = run[Math.max(i - 1, 0)], b = run[i], c = run[i + 1], d = run[Math.min(i + 2, run.length - 1)]; for (let j = 0; j < 10; j++) { const u = j / 10; curve.push(b.map((v, k) => v + 0.5 * u * (c[k] - a[k] + u * (2 * a[k] - 5 * v + 4 * c[k] - d[k] + u * (3 * (v - c[k]) + d[k] - a[k]))))); } }
+	curve.push(run.at(-1));
+	for (let i = 0; i + 1 < curve.length; i++) tube(curve[i], curve[i + 1], 0.0095, 0.0095, 'ink', 10);
 }
 
 // ---------- painting ----------
@@ -174,6 +238,7 @@ const project = p => { const v = view(p), d = DIST - v[2], k = ZOOM / d; return 
 const unproject = (x, y, d) => { const k = ZOOM / d, vx = (x / SS - CX) / k, vz = DIST - d; return [vx * c + vz * s, EYE - (y / SS - M0) / k, vz * c - vx * s]; };
 const SUN = unit([-0.5, 0.74, 0.46]); // as seen by the viewer
 const Z = new Float32Array(N).fill(1e9), ID = new Int32Array(N).fill(-1);
+const VZ = new Float32Array(N).fill(1e9), VID = new Int32Array(N).fill(-1); // the nearest see-through face, kept apart
 
 function triangles(p) { // ear clipping, for outlines with notches
 	const idx = p.map((_, i) => i), out = [], area = (a, b, q) => (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]);
@@ -190,6 +255,7 @@ faces.forEach((f, id) => {
 	const n = unit(f.pts.reduce((t, p, i) => add(t, cross(sub(p, f.pts[0]), sub(f.pts[(i + 1) % f.pts.length], f.pts[0]))), [0, 0, 0]));
 	f.n = view(n); if (dot(f.n, sub([0, EYE, DIST], view(f.pts[0]))) < 0) f.n = f.n.map(v => -v);
 	f.scr = f.pts.map(project); f.top = Math.min(...f.scr.map(p => p[1])); f.bottom = Math.max(...f.scr.map(p => p[1])) + 1;
+	const depth = f.veil ? VZ : Z, ids = f.veil ? VID : ID;
 	for (const [A, B, C] of triangles(f.scr)) {
 		if (!C) continue;
 		const ar = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); if (Math.abs(ar) < 0.01) continue;
@@ -197,7 +263,7 @@ faces.forEach((f, id) => {
 			const u = ((B[0] - x) * (C[1] - y) - (B[1] - y) * (C[0] - x)) / ar, v = ((C[0] - x) * (A[1] - y) - (C[1] - y) * (A[0] - x)) / ar, q = 1 - u - v;
 			if (u < -1e-4 || v < -1e-4 || q < -1e-4) continue;
 			const d = 1 / (u / A[2] + v / B[2] + q / C[2]), i = y * w + x;
-			if (d < Z[i]) { Z[i] = d; ID[i] = id; }
+			if (d < depth[i]) { depth[i] = d; ids[i] = id; }
 		}
 	}
 });
@@ -214,9 +280,9 @@ for (let y = 4; y < h - 4; y++) for (let x = 4; x < w - 4; x++) {
 }
 
 // Shadows things cast on each other: a depth map seen from the sun.
-const sunAt = [SUN[0] * c + SUN[2] * s, SUN[1], SUN[2] * c - SUN[0] * s], sunU = unit(cross(sunAt, [0, 1, 0])), sunV = cross(sunU, sunAt), M = 3000, UNIT = M / 5;
+const sunAt = [SUN[0] * c + SUN[2] * s, SUN[1], SUN[2] * c - SUN[0] * s], sunU = unit(cross(sunAt, [0, 1, 0])), sunV = cross(sunU, sunAt), M = 3900, UNIT = M / 6.5;
 const shade = new Float32Array(M * M).fill(-1e9), toSun = p => [dot(p, sunU) * UNIT + M / 2, dot(p, sunV) * UNIT + M / 2, dot(p, sunAt)];
-for (const f of faces) for (const [A, B, C] of triangles(f.pts.map(toSun))) {
+for (const f of faces) if (!f.veil) for (const [A, B, C] of triangles(f.pts.map(toSun))) {
 	if (!C) continue;
 	const ar = (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]); if (Math.abs(ar) < 0.001) continue;
 	for (let y = Math.max(0, Math.ceil(Math.min(A[1], B[1], C[1]))); y <= Math.min(M - 1, Math.max(A[1], B[1], C[1])); y++) for (let x = Math.max(0, Math.ceil(Math.min(A[0], B[0], C[0]))); x <= Math.min(M - 1, Math.max(A[0], B[0], C[0])); x++) {
@@ -226,22 +292,28 @@ for (const f of faces) for (const [A, B, C] of triangles(f.pts.map(toSun))) {
 }
 const shadowed = p => { const q = toSun(p); return shade[Math.round(q[1]) * M + Math.round(q[0])] > q[2] + 0.014; };
 
+function colour(f, depth, x, y, wx, wy, creased) {
+	const X = x / SS, Y = y / SS, p = unproject(wx, wy, depth), [paint, tint] = f.look ? f.look(p) : [f.paint, 0], pal = PAINT[paint], sun = dot(f.n, SUN), dark = sun > 0 && shadowed(p);
+	let l = 0.3 + sun * 0.58 + (f.round ? 0 : (0.5 - clamp((wy - f.top) / (f.bottom - f.top))) * 0.08) + bristle(X, Y, 0.95, 0.31, 6, 160, 4) * 0.06 + tint + (f.tone || 0);
+	if (dark) l = Math.min(l, 0.5 + (tint + (f.tone || 0)) * 0.5) - 0.2;
+	if (creased) l -= 0.15;
+	const k = clamp(l, 0, 0.9999) * pal.length, n = Math.floor(k), e = k - n;
+	const col = lerp(n + 1 < pal.length && e > 0.82 ? lerp(pal[n], pal[n + 1], (e - 0.82) / 0.18) : pal[n], SKY, clamp(f.n[1]) * 0.08 + 0.03); // upward panels pick up the sky
+	return lerp(col, GRASS, clamp(1 - p[1] / 0.5) * (dark || sun < 0.1 ? 0.2 : 0.05)); // anything near the ground picks up the meadow
+}
+
 const data = new Float32Array(W * H * 4);
 for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
 	// Every edge wavers slightly, as if cut in by hand.
 	const wx = Math.round(x + (noise(x / 60, y / 60, 50) - 0.5) * 4 + (noise(x / 9, y / 9, 51) - 0.5) * 1.4), wy = Math.round(y + (noise(x / 60, y / 60, 52) - 0.5) * 4 + (noise(x / 9, y / 9, 53) - 0.5) * 1.4);
 	if (wx < 0 || wy < 0 || wx >= w || wy >= h) continue;
-	const i = wy * w + wx, f = faces[ID[i]]; if (!f) continue;
-	const X = x / SS, Y = y / SS, p = unproject(wx, wy, Z[i]), [paint, tint] = f.look ? f.look(p) : [f.paint, 0], pal = PAINT[paint], sun = dot(f.n, SUN), dark = sun > 0 && shadowed(p);
-	let l = 0.3 + sun * 0.58 + (f.round ? 0 : (0.5 - clamp((wy - f.top) / (f.bottom - f.top))) * 0.08) + bristle(X, Y, 0.95, 0.31, 6, 160, 4) * 0.06 + tint + (f.tone || 0);
-	if (dark) l = Math.min(l, 0.5 + tint * 0.5) - 0.2;
-	if (crease[i]) l -= 0.15;
-	const k = clamp(l, 0, 0.9999) * pal.length, n = Math.floor(k), e = k - n;
-	let col = n + 1 < pal.length && e > 0.82 ? lerp(pal[n], pal[n + 1], (e - 0.82) / 0.18) : pal[n];
-	// Upward panels pick up the sky, anything near the ground picks up the meadow.
-	col = lerp(col, SKY, clamp(f.n[1]) * 0.08 + 0.03);
-	col = lerp(col, GRASS, clamp(1 - p[1] / 0.5) * (dark || sun < 0.1 ? 0.2 : 0.05));
-	const o = ((y / SS | 0) * W + (x / SS | 0)) * 4, a = 1 / (SS * SS);
+	const i = wy * w + wx, f = faces[ID[i]], veil = VZ[i] < Z[i] ? faces[VID[i]] : null; if (!f && !veil) continue;
+	let col = f ? colour(f, Z[i], x, y, wx, wy, crease[i]) : null, cover = 1;
+	if (veil) {
+		const glint = veil.look && veil.look(unproject(wx, wy, VZ[i]))[1] > 1, thick = veil.veil + (glint ? 0.22 : 0), over = glint ? PAINT.glass[4] : colour(veil, VZ[i], x, y, wx, wy, 0);
+		if (col) col = lerp(col, over, thick); else { col = over; cover = Math.min(1, thick + 0.15); }
+	}
+	const o = ((y / SS | 0) * W + (x / SS | 0)) * 4, a = cover / (SS * SS);
 	data[o] += col[0] * a; data[o + 1] += col[1] * a; data[o + 2] += col[2] * a; data[o + 3] += a;
 }
 // Trim to the drawing.
