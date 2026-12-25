@@ -1,5 +1,8 @@
 /* Project content. Strings are HTML.
- * The list on the home page uses title, date, summary, url, and logo (an image) or icon (an SVG path, 24 x 24).
+ * The home page uses title, date, summary, url, logo (an image) or icon (an SVG path, 24 x 24), and shots.
+ * shots are the row of pictures under an entry, about three of them: 560 px tall, widths adding up to at most 1880 px.
+ * Phone screenshots are 9:16; a row of upright pictures like those is shown taller.
+ * A shot without a src is drawn as an empty placeholder. Projects with no shots go in the short list at the end.
  * tagline, overview, details and photos aren't shown yet: they're kept for the project detail view.
  */
 const PROJECTS = {
@@ -7,6 +10,11 @@ const PROJECTS = {
 		date: 'Jan 2026 – now',
 		summary: 'A personal alarm re-imagined, supporting older Australians who live alone. A wearable pendant calls for help, and a voice assistant dock handles calls, reminders and company.',
 		title: 'ILY by Idiom', url: 'https://idiom.technology', logo: 'imgs/ily-logo.png',
+		shots: [
+			{ src: 'imgs/projects/ily-pendant.webp', width: 452, height: 560, alt: 'The ILY pendant and its charging dock' },
+			{ src: 'imgs/projects/ily-wrist.webp', width: 632, height: 560, alt: 'The alarm worn on a wrist' },
+			{ src: 'imgs/projects/ily-family.webp', width: 724, height: 560, alt: 'A grandmother wearing the pendant, looking at a phone with her granddaughter' },
+		],
 		tagline: 'The personal alarm re-imagined.',
 		overview: `<p>ILY is a modern re-imagining of a personal alarm, designed to support independent living 
 		    for older Australians living in isolation at home.</p>
@@ -30,6 +38,10 @@ const PROJECTS = {
 		date: 'Aug 2025 – Dec 2025',
 		summary: 'An app that saves social media posts to a map. It works out where a post was taken, so you can browse saved places instead of scrolling a list.',
 		title: 'Lai', url: 'https://apps.apple.com/au/app/lai/id6751134068', logo: 'imgs/lai-logo.webp',
+		shots: [
+			{ src: 'imgs/projects/lai-share.webp', width: 251, height: 446, alt: 'Sharing a food video to Lai' },
+			{ src: 'imgs/projects/lai-map.webp', width: 251, height: 446, alt: 'Saved places pinned on a map of Melbourne' },
+		],
 		tagline: 'Save social media posts to a map.',
 		overview: `<p>Lai saves posts from social media onto a map, so you can browse saved content by place
 			instead of scrolling through an endless list.</p>
@@ -44,7 +56,12 @@ const PROJECTS = {
 	postrax: {
 		date: '2023',
 		summary: 'Automatic scoring for yacht racing, built on a custom RTK GNSS system. Covers the tracking hardware, the embedded software and the web app.',
-		title: 'PosTrax', url: 'https://postrax.com.au/', icon: 'M12 3v13M12 4l6.5 9.5H12M9.5 7.5 5.5 13.5h4M3.5 16.5h17L18 20.5H6z', // sailing boat
+		title: 'PosTrax', url: 'https://postrax.com.au/', logo: 'imgs/projects/postrax-icon.webp', icon: 'M12 3v13M12 4l6.5 9.5H12M9.5 7.5 5.5 13.5h4M3.5 16.5h17L18 20.5H6z', // sailing boat
+		shots: [
+			{}, // TODO: photo
+			{}, // TODO: photo
+			{}, // TODO: photo
+		],
 		tagline: 'Automatic scoring for yacht racing.',
 		overview: `<p>PosTrax automatically scores yacht races using a custom RTK GNSS system.</p>
 			<p>TODO: more detail.</p>`,
@@ -72,9 +89,14 @@ const PROJECTS = {
 		photos: [],
 	},
 	startbase: {
-		date: 'May 2023 - Nov 2025',
+		date: 'May 2023 – Nov 2025',
 		summary: 'A CRM and booking platform for small businesses. Bookings, reminders, Google reviews and ad campaigns, all in one place.',
 		title: 'Startbase', url: 'https://startbase.site', icon: 'M6 5h12a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 3v4M16 3v4M4 10h16M9 15.2l2.2 2.2L15.2 13.2', // calendar
+		shots: [
+			{ src: 'imgs/projects/startbase-overview.webp', width: 698, height: 560, alt: 'Dashboard with booking totals and a performance chart' },
+			{ src: 'imgs/projects/startbase-reviews.webp', width: 544, height: 560, alt: 'Pending bookings and Google review ratings' },
+			{ src: 'imgs/projects/startbase-bookings.webp', width: 660, height: 560, alt: 'Booking management table' },
+		],
 		tagline: 'CRM and booking platform for small businesses.',
 		overview: `<p>Startbase gives small businesses one place to run the day-to-day: bookings, reminders,
 			Google reviews and ad campaigns, with an overview dashboard showing how the business is tracking.</p>
