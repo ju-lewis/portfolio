@@ -75,7 +75,7 @@ h1, h2, h3 { font-family: Outfit, "Nunito Sans", sans-serif; font-weight: 600; l
 .intro { min-height: max(100svh, 560px); display: grid; }
 .intro-text { align-self: center; padding: 3rem var(--gutter) 24vh; }
 h1 { font-weight: 700; font-size: clamp(3.250rem, 8.500vw, 9rem); line-height: .95; letter-spacing: -.025em; }
-.headline { max-width: 34ch; margin-top: 1.500rem; font-size: clamp(1.200rem, 1.700vw, 1.650rem); font-weight: 600; line-height: 1.45; text-wrap: pretty; }
+.headline { max-width: 32ch; margin-top: 1.600rem; font-size: clamp(1.300rem, 1.950vw, 1.900rem); font-weight: 750; line-height: 1.38; letter-spacing: -.008em; text-wrap: pretty; }
 /* Buttons: a plain dark pill with an arrow that nudges the way it leads. */
 .button {
 	display: inline-flex; align-items: center; gap: .6rem;
