@@ -1,19 +1,19 @@
 /* Project content. Strings are HTML.
- * The home page uses title, date, summary, url, logo (an image) or icon (an SVG path, 24 x 24), and shots.
- * shots are the row of pictures under an entry, about three of them: 560 px tall, widths adding up to at most 1880 px.
- * Phone screenshots are 9:16; a row of upright pictures like those is shown taller.
- * A shot without a src is drawn as an empty placeholder. Projects with no shots go in the short list at the end.
- * tagline, overview, details and photos aren't shown yet: they're kept for the project detail view.
+ * The home page uses title, date (only the years are shown), summary, url and cover: one picture, shown at 8:5.
+ * Projects without a cover go in the text-only row at the end.
+ * Everything else isn't shown yet: it's kept for the project detail view.
  */
 const PROJECTS = {
 	ilybyidiom: {
 		date: 'Jan 2026 – now',
-		summary: 'A personal alarm re-imagined, supporting older Australians who live alone. A wearable pendant calls for help, and a voice assistant dock handles calls, reminders and company.',
+		summary: 'My startup\'s alarm and voice assistant for older Australians living alone.',
+		cover: { src: 'imgs/projects/ily-cover.webp', alt: 'The ILY pendant and its voice assistant dock' },
+		facts: { Role: 'Co-founder, CTO', Built: 'Pendant, voice dock, mobile app', Stack: 'C++ on FreeRTOS, Rust, React Native', Status: 'Pre-orders open' },
 		title: 'ILY by Idiom', url: 'https://idiom.technology', logo: 'imgs/ily-logo.png',
 		shots: [
-			{ src: 'imgs/projects/ily-pendant.webp', width: 452, height: 560, alt: 'The ILY pendant and its charging dock' },
-			{ src: 'imgs/projects/ily-wrist.webp', width: 632, height: 560, alt: 'The alarm worn on a wrist' },
-			{ src: 'imgs/projects/ily-family.webp', width: 724, height: 560, alt: 'A grandmother wearing the pendant, looking at a phone with her granddaughter' },
+			{ src: 'imgs/projects/ily-pendant.webp', width: 960, height: 704, alt: 'The ILY pendant and its charging dock' },
+			{ src: 'imgs/projects/ily-wrist.webp', width: 960, height: 704, alt: 'The alarm worn on a wrist' },
+			{ src: 'imgs/projects/ily-family.webp', width: 960, height: 704, alt: 'A grandmother wearing the pendant, looking at a phone with her granddaughter' },
 		],
 		tagline: 'The personal alarm re-imagined.',
 		overview: `<p>ILY is a modern re-imagining of a personal alarm, designed to support independent living 
@@ -36,7 +36,9 @@ const PROJECTS = {
 	},
 	lai: {
 		date: 'Aug 2025 – Dec 2025',
-		summary: 'An app that saves social media posts to a map. It works out where a post was taken, so you can browse saved places instead of scrolling a list.',
+		summary: 'Works out where a social media post was taken and pins it to a map.',
+		cover: { src: 'imgs/projects/lai-cover.webp', alt: 'Sharing a food video to Lai, and saved places on its map' },
+		facts: { Role: 'Backend lead', Built: 'Mobile app that works out where a post was taken', Stack: 'React Native, Bun, MariaDB, AWS', Status: 'Released, service discontinued' },
 		title: 'Lai', url: 'https://apps.apple.com/au/app/lai/id6751134068', logo: 'imgs/lai-logo.webp',
 		shots: [
 			{ src: 'imgs/projects/lai-share.webp', width: 251, height: 446, alt: 'Sharing a food video to Lai' },
@@ -54,23 +56,25 @@ const PROJECTS = {
 		],
 	},
 	postrax: {
-		date: '2023',
-		summary: 'Automatic scoring for yacht racing, built on a custom RTK GNSS system. Covers the tracking hardware, the embedded software and the web app.',
+		date: '2024 – 2025',
+		summary: 'Scores yacht races using satellite trackers I designed and built.',
+		cover: { src: 'imgs/projects/postrax-cover.webp', alt: 'A PosTrax tracker circuit board on a cutting mat' },
+		facts: { Role: 'Sole engineer', Built: 'Tracking hardware, embedded software, web app', Positioning: 'Custom RTK GNSS' },
 		title: 'PosTrax', url: 'https://postrax.com.au/', logo: 'imgs/projects/postrax-icon.webp', icon: 'M12 3v13M12 4l6.5 9.5H12M9.5 7.5 5.5 13.5h4M3.5 16.5h17L18 20.5H6z', // sailing boat
 		shots: [
-			{}, // TODO: photo
-			{}, // TODO: photo
-			{}, // TODO: photo
+			{ src: 'imgs/projects/postrax-board.webp', width: 960, height: 704, alt: 'A PosTrax tracker circuit board on a cutting mat, powered over USB-C' },
+			{ src: 'imgs/projects/postrax-back.webp', width: 960, height: 704, alt: 'The back of the tracker, with its processor and battery' },
+			{ src: 'imgs/projects/postrax-screen.webp', width: 960, height: 704, alt: 'The tracker held in one hand, listing Wi-Fi networks on its screen' },
 		],
 		tagline: 'Automatic scoring for yacht racing.',
 		overview: `<p>PosTrax automatically scores yacht races using a custom RTK GNSS system.</p>
 			<p>TODO: more detail.</p>`,
-		details: { Role: 'TODO', Type: 'Hardware + software', Stack: 'RTK GNSS, TODO', Status: 'TODO' },
+		details: { Role: 'Sole engineer', Type: 'Hardware + software', Stack: 'RTK GNSS, TODO', Status: 'TODO' },
 		photos: [],
 	},
 	microqwen: {
 		date: '2025',
-		summary: 'An inference engine for the Qwen2.5 0.5B language model, written from scratch in C to learn how language models work under the hood.',
+		summary: 'A language model engine written from scratch in C.',
 		title: 'MicroQwen', url: 'https://github.com/ju-lewis/MicroQwen', icon: 'M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM10 10h4v4h-4zM9.5 6V3M14.5 6V3M9.5 21v-3M14.5 21v-3M6 9.5H3M6 14.5H3M21 9.5h-3M21 14.5h-3', // chip
 		tagline: 'Qwen2.5 0.5B inference, from scratch in C.',
 		overview: `<p>A simple inference engine for the Qwen2.5 0.5B language model, written from scratch in C.</p>
@@ -80,7 +84,7 @@ const PROJECTS = {
 	},
 	helium: {
 		date: '2025',
-		summary: 'A small and simple HTTP server library, written in Rust.',
+		summary: 'A small HTTP server library written in Rust.',
 		title: 'Helium', url: 'https://github.com/ju-lewis/helium', icon: 'M12 2.5c3.3 0 5.8 2.6 5.8 6 0 3.7-2.9 7-5.8 7s-5.8-3.3-5.8-7c0-3.4 2.5-6 5.8-6zM10.7 17.5 12 15.5l1.3 2zM12 17.5c0 1.5-1.5 1.5-1.5 2.7s1.5 1 1.5 2M14.7 7.8A2.8 2.8 0 0 0 12.5 5.5', // balloon
 		tagline: 'A small HTTP server library in Rust.',
 		overview: `<p>A small and simple HTTP server library written in Rust.</p>
@@ -90,18 +94,20 @@ const PROJECTS = {
 	},
 	startbase: {
 		date: 'May 2023 – Nov 2025',
-		summary: 'A CRM and booking platform for small businesses. Bookings, reminders, Google reviews and ad campaigns, all in one place.',
+		summary: 'Bookings, reminders and reviews in one place for small businesses.',
+		cover: { src: 'imgs/projects/startbase-cover.webp', alt: 'Startbase dashboard with a chart of bookings' },
+		facts: { Built: 'CRM and booking web app', Handles: 'Bookings, reminders, Google reviews, ad campaigns', Stack: 'React, Rust (Axum)' },
 		title: 'Startbase', url: 'https://startbase.site', icon: 'M6 5h12a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 3v4M16 3v4M4 10h16M9 15.2l2.2 2.2L15.2 13.2', // calendar
 		shots: [
-			{ src: 'imgs/projects/startbase-overview.webp', width: 698, height: 560, alt: 'Dashboard with booking totals and a performance chart' },
-			{ src: 'imgs/projects/startbase-reviews.webp', width: 544, height: 560, alt: 'Pending bookings and Google review ratings' },
-			{ src: 'imgs/projects/startbase-bookings.webp', width: 660, height: 560, alt: 'Booking management table' },
+			{ src: 'imgs/projects/startbase-overview.webp', width: 960, height: 704, alt: 'Performance chart of bookings over the last week' },
+			{ src: 'imgs/projects/startbase-reviews.webp', at: '23%', width: 960, height: 704, alt: 'Pending bookings and Google review ratings' },
+			{ src: 'imgs/projects/startbase-bookings.webp', at: '14.5%', width: 960, height: 704, alt: 'Booking management table' },
 		],
 		tagline: 'CRM and booking platform for small businesses.',
 		overview: `<p>Startbase gives small businesses one place to run the day-to-day: bookings, reminders,
 			Google reviews and ad campaigns, with an overview dashboard showing how the business is tracking.</p>
 			<p>TODO: why you built it, who uses it, what you learned.</p>`,
-		details: { Role: 'TODO', Type: 'Web app', Stack: 'TODO', Status: 'TODO', Year: '2024' },
+		details: { Role: 'TODO', Type: 'Web app', Stack: 'React frontend, Rust (Axum) backend', Status: 'TODO', Year: '2024' },
 		photos: [
 			{ src: 'imgs/startbase1.png', caption: 'Overview dashboard' },
 			{ src: 'imgs/startbase2.png', caption: 'TODO caption' },
@@ -109,7 +115,7 @@ const PROJECTS = {
 	},
 	playground: {
 		date: 'Ongoing',
-		summary: 'Small web-native experiments, including a handwritten digit classifier that trains in your browser and a game of Asteroids.',
+		summary: 'Small experiments that run in your browser.',
 		title: 'Playground', url: 'experiments.html', icon: 'M9 3h6M10 3v6.5L4.8 18.3A1.8 1.8 0 0 0 6.3 21h11.4a1.8 1.8 0 0 0 1.5-2.7L14 9.5V3M7.3 15h9.4', // flask
 		tagline: 'Small web-native experiments.',
 		overview: `<p>A collection of small web-native projects I've worked on.</p>`,

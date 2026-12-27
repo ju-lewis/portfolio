@@ -1,16 +1,17 @@
 /* Builds the project list and starts the scene. */
-const icon = p => `<span class="icon">${p.logo ? `<img src="${p.logo}" alt="">` : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p.icon}"/></svg>`}</span>`;
-const link = p => `<h3><a class="name" href="${p.url}" target="_blank" rel="noopener"><span>${p.title}</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 14.5l9-9M7.5 5.5h7v7"/></svg></a></h3>`;
-const shot = (s, p) => `<li>${s.src ? `<img src="${s.src}" width="${s.width}" height="${s.height}" alt="${s.alt}" loading="lazy">` : `<div class="empty">${icon({ icon: p.icon })}</div>`}</li>`;
+const years = p => { // 'Aug 2025 – Dec 2025' is just 2025
+	const [from, to = from] = p.date.split(' – ').map(d => d.replace(/^\w+ (?=\d)/, ''));
+	return from === to ? from : `${from} – ${to}`;
+};
+const project = ([id, p]) => `
+	<li id="${id}">
+		${p.cover ? `<div class="cover"><img src="${p.cover.src}" alt="${p.cover.alt}" loading="lazy"></div>` : ''}
+		<h3><a href="${p.url}" target="_blank" rel="noopener"><span>${p.title}</span></a></h3><span class="date">${years(p)}</span>
+		<p>${p.summary}</p>
+	</li>`;
 const projects = Object.entries(PROJECTS);
-document.getElementById('projects-list').innerHTML = projects.filter(([, p]) => p.shots).map(([id, p]) => `
-	<li class="entry" id="${id}">
-		<div class="entry-head">${icon(p)}<div class="entry-title">${link(p)}<span class="date">${p.date}</span></div></div>
-		<p class="summary">${p.summary}</p>
-		<ul class="shots${p.shots.every(s => s.height > s.width * 1.5) ? ' tall' : ''}">${p.shots.map(s => shot(s, p)).join('')}</ul>
-	</li>`).join('');
-document.getElementById('more-list').innerHTML = projects.filter(([, p]) => !p.shots).map(([id, p]) => `
-	<li id="${id}">${link(p)}<span class="date">${p.date}</span><p>${p.summary}</p></li>`).join('');
+document.getElementById('projects-list').innerHTML = projects.filter(([, p]) => p.cover).map(project).join('');
+document.getElementById('more-list').innerHTML = projects.filter(([, p]) => !p.cover).map(project).join('');
 
 // The email button opens out to show the address, which can then be copied.
 const email = document.querySelector('.email'), address = email.querySelector('.address a'), copy = email.querySelector('.copy');
