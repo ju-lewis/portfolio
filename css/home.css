@@ -79,36 +79,45 @@ h1, h2, h3 { font-family: Outfit, "Nunito Sans", sans-serif; font-weight: 600; l
 .intro-text { align-self: center; padding: 3rem var(--gutter) 24vh; }
 h1 { font-weight: 700; font-size: clamp(3.250rem, 8.500vw, 9rem); line-height: .95; letter-spacing: -.025em; }
 .headline { max-width: 34ch; margin-top: 1.500rem; font-size: clamp(1.200rem, 1.700vw, 1.650rem); font-weight: 600; line-height: 1.45; text-wrap: pretty; }
-/* Buttons: moulded keys. The lower edge is the side of the key, and pressing sinks it. */
-.button {
-	--key: var(--plastic); --side: var(--plastic-side); --shine: var(--plastic-shine);
-	display: inline-flex; align-items: center; gap: .7rem;
-	padding: .75rem 1.100rem .75rem 1.250rem;
-	background: var(--key); color: var(--ink);
-	border-radius: .5rem;
-	box-shadow: inset 0 2px 0 var(--shine), 0 var(--rise) 0 var(--side);
-	font: 600 1rem/1.3 var(--label); font-stretch: 125%; text-decoration: none;
-	--rise: 5px; transition: transform .08s ease, box-shadow .08s ease;
+/* The deck: one moulded unit with keys like a tape deck's. Each key is hinged at the back, so pressing
+   it tips the front edge down: the face swings lower and the front of the key drops out of sight. */
+.deck {
+	display: inline-flex; margin-top: 2rem; padding: .5rem; border-radius: .75rem; background: var(--plastic);
+	box-shadow: inset 0 2px 0 var(--plastic-shine), 0 6px 0 var(--plastic-side);
 }
-.main { --key: #f0743a; --side: #a8434a; --shine: #ff994f; } /* the orange of the planes' wings */
-.arrow { flex: none; width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
-.intro-links { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 2rem; }
-.round { justify-content: center; width: 2.800rem; height: 2.800rem; padding: 0; } /* as tall as the Projects key */
-.round svg { width: 1.3rem; height: 1.3rem; }
-.round .line { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.keys { display: flex; gap: 3px; padding: 0 3px 3px; border-radius: .4rem; background: var(--bezel); }
+.key {
+	--face: #fbf5e3; --front: #b3a88f; --lift: .6rem;
+	display: flex; align-items: center; justify-content: center; gap: .7rem;
+	min-width: 3.750rem; height: 4rem; padding: 0 1.150rem; border: 0; border-radius: 0 0 .35rem .35rem;
+	background: var(--face); color: var(--ink); cursor: pointer;
+	/* the housing's shadow across the hinge, then the front of the key */
+	box-shadow: inset 0 4px 0 rgb(20 17 27 / .3), inset 0 calc(var(--lift) * -1) 0 var(--front);
+	padding-bottom: var(--lift);
+	font: 600 1rem/1.3 var(--label); font-stretch: 125%; text-decoration: none;
+	transition: box-shadow .09s ease-out, padding .09s ease-out, background-color .09s ease-out;
+}
+.main { --face: #f0743a; --front: #a8434a; } /* the orange of the planes' wings */
+.blue { --face: #98b6c9; --front: #567ba3; } /* the printer's casing */
+.key:active, .key[aria-expanded=true] { --lift: .12rem; background: color-mix(in srgb, var(--face), var(--front) 28%); }
+.key svg { flex: none; width: 1.3rem; height: 1.3rem; }
+.key .arrow { width: 1.1rem; height: 1.1rem; }
+.arrow, .deck .line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.arrow { transition: transform .2s ease; }
 
-/* Email: opens out to show the address, for anyone without a mail app set up. */
-.email { gap: 0; padding: 0; }
-.email button { flex: none; display: grid; place-items: center; width: 2.800rem; height: 2.800rem; padding: 0; border: 0; border-radius: .5rem; background: none; color: inherit; cursor: pointer; }
-.email svg { width: 1.3rem; height: 1.3rem; }
-.email .line { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* The display: slides out of the deck with the email address, for anyone without a mail app set up. */
 .address { display: grid; grid-template-columns: 0fr; visibility: hidden; transition: grid-template-columns .3s ease, visibility .3s; }
-.address > div { display: flex; align-items: center; min-width: 0; overflow: hidden; }
-.address a { color: inherit; text-decoration: none; white-space: nowrap; }
-.email.open .address { grid-template-columns: 1fr; visibility: visible; }
-.address .tick, .copied .sheets { display: none; }
+.address > div { min-width: 0; overflow: hidden; }
+.open .address { grid-template-columns: 1fr; visibility: visible; }
+.display {
+	display: flex; align-items: center; justify-content: space-between; height: calc(4rem + 3px); margin-left: .5rem; padding-left: 1.150rem;
+	border-radius: .4rem; background: var(--bezel); color: var(--cream); box-shadow: inset 0 4px 0 rgb(0 0 0 / .35);
+}
+.display a { color: inherit; font: 550 1rem/1.3 var(--label); font-stretch: 125%; text-decoration: none; white-space: nowrap; }
+.copy { flex: none; display: grid; place-items: center; width: 3.250rem; height: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.copy svg { width: 1.3rem; height: 1.3rem; }
+.copy .tick, .copied .sheets { display: none; }
 .copied .tick { display: inline; }
-.email :focus-visible { outline: 2px solid var(--ink); outline-offset: -5px; border-radius: .5rem; }
 
 /* Projects: an overview to take in at a glance. Each one is a moulded unit
    with its picture set into the face like a screen, above a name and a sentence. */
@@ -136,17 +145,17 @@ h3 span { background: linear-gradient(currentColor, currentColor) 0 100% / 0 .07
 #more-list p { font-size: 1rem; }
 
 @media (hover: hover) {
-	.button:hover { background: var(--shine); }
+	.key:not(:active, [aria-expanded=true]):hover { background: color-mix(in srgb, var(--face), #fff 22%); }
 	#projects li:hover h3 span { background-size: 100% .07em; }
 	#projects li:hover .cover img { transform: scale(1.035); }
-	.address a:hover { text-decoration: underline; text-underline-offset: .25em; }
+	.display a:hover { text-decoration: underline; text-underline-offset: .25em; }
 	.scroll-cue:hover .arrow { transform: translateY(3px); }
 }
-.button:not(.email):active, .email:has(.email-toggle:active) { --rise: 1px; transform: translateY(4px); }
 #projects li:has(a:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
 #projects a:focus-visible { outline: none; }
 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; border-radius: 2px; }
-.button:focus-visible { outline-offset: 8px; border-radius: .5rem; }
+.key:focus-visible { outline: 3px solid var(--ink); outline-offset: -.45rem; border-radius: .35rem; }
+.display :focus-visible { outline: 2px solid var(--cream); outline-offset: -.3rem; border-radius: .35rem; }
 
 .contact { padding: clamp(8rem, 34vh, 18rem) var(--gutter) 46vh; }
 h2 { font-size: clamp(2.250rem, 4vw, 4rem); line-height: 1.1; margin-bottom: 1rem; }
@@ -165,11 +174,19 @@ h2 { font-size: clamp(2.250rem, 4vw, 4rem); line-height: 1.1; margin-bottom: 1re
 }
 
 @media (max-width: 600px) {
+	/* The display drops down below the keys. */
+	.deck { flex-direction: column; }
+	.key { flex: 1 1 auto; }
+	.address { grid-template: 0fr / 1fr; transition-property: grid-template-rows, visibility; }
+	.open .address { grid-template: 1fr / 1fr; }
+	.address > div { min-height: 0; }
+	.display { margin: .5rem 0 0; }
+	.display a { font-size: .950rem; }
 	#projects-list, #more-list { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
 	html { scroll-behavior: auto; }
 	.drift { animation-play-state: paused; }
-	.button, .arrow, h3 span, .cover img, .address { transition: none; }
+	.key, .arrow, h3 span, .cover img, .address { transition: none; }
 }

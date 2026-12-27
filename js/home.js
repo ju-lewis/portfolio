@@ -13,14 +13,14 @@ const projects = Object.entries(PROJECTS);
 document.getElementById('projects-list').innerHTML = projects.filter(([, p]) => p.cover).map(project).join('');
 document.getElementById('more-list').innerHTML = projects.filter(([, p]) => !p.cover).map(project).join('');
 
-// The email button opens out to show the address, which can then be copied.
-const email = document.querySelector('.email'), address = email.querySelector('.address a'), copy = email.querySelector('.copy');
-email.querySelector('.email-toggle').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', email.classList.toggle('open')));
+// The email key latches down and shows the address, which can then be copied.
+const deck = document.querySelector('.deck'), address = deck.querySelector('.address a'), copy = deck.querySelector('.copy');
+deck.querySelector('.email-toggle').addEventListener('click', e => e.currentTarget.setAttribute('aria-expanded', deck.classList.toggle('open')));
 copy.addEventListener('click', async () => {
 	try {
 		await navigator.clipboard.writeText(address.textContent);
-		copy.classList.add('copied'); email.querySelector('[role=status]').textContent = 'Copied';
-		setTimeout(() => { copy.classList.remove('copied'); email.querySelector('[role=status]').textContent = ''; }, 1600);
+		copy.classList.add('copied'); deck.querySelector('[role=status]').textContent = 'Copied';
+		setTimeout(() => { copy.classList.remove('copied'); deck.querySelector('[role=status]').textContent = ''; }, 1600);
 	} catch { getSelection().selectAllChildren(address); } // not allowed to copy: select it instead
 });
 
