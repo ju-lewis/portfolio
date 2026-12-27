@@ -5,8 +5,8 @@ const years = p => { // 'Aug 2025 – Dec 2025' is just 2025
 };
 const project = ([id, p]) => `
 	<li id="${id}">
-		${p.cover ? `<div class="cover"><img src="${p.cover.src}" alt="${p.cover.alt}" loading="lazy"></div>` : ''}
-		<h3><a href="${p.url}" target="_blank" rel="noopener"><span>${p.title}</span></a></h3><span class="date">${years(p)}</span>
+		${p.cover ? `<div class="cover"><div><img src="${p.cover.src}" alt="${p.cover.alt}" loading="lazy"></div></div>` : ''}
+		<h3><a href="${p.url}" target="_blank" rel="noopener"><span>${p.title}</span></a></h3><span class="date"><i class="lamp${/now|Ongoing/.test(p.date) ? ' on' : ''}"></i>${years(p)}</span>
 		<p>${p.summary}</p>
 	</li>`;
 const projects = Object.entries(PROJECTS);
