@@ -32,6 +32,7 @@ const PAINT = {
 	black: ['#2c4468', '#35527a', '#3d5c85', '#476890', '#5f84a8'], glass: ['#246a9c', '#3a8dbd', '#63b3d6', '#a6dbe9', '#f1fbf5'],
 	board: ['#6d6480', '#97776f', '#c39768', '#dfb67c', '#f3d6a0'], top: ['#7d6a7c', '#b08466', '#d9a869', '#efc98c', '#fbe3b4'],
 	ink: ['#1b2438', '#222d45', '#2a3752', '#374663', '#4d5f80'],
+	graphite: ['#28344c', '#39475f', '#4d5c73', '#69788d', '#93a1b0'],
 	leaf: ['#2f7d6a', '#45996a', '#6bb566', '#9ccf6c', '#cfe89a'],
 	mat: ['#1d4f93', '#2360aa', '#2b72c0', '#3582d0', '#56a0e0'], grid: ['#5b8fca', '#74a8da', '#92c1e8', '#b4d8f2', '#d4ebf8'],
 };
@@ -60,6 +61,19 @@ function tube(a, b, r0, r1, paint, sides = 16) {
 	const ring = (p, r) => Array.from({ length: sides }, (_, k) => { const t = (k + 0.5) / sides * Math.PI * 2; return add(add(p, u, Math.cos(t) * r), v, Math.sin(t) * r); }), A = ring(a, r0), B = ring(b, r1);
 	A.forEach((_, i) => { const j = (i + 1) % sides; face([A[i], A[j], B[j], B[i]], paint, { round: true }); }); face(A, paint, { round: true }); face(B, paint, { round: true });
 }
+
+// Moulded parts: an outline in x and y, lofted through [z, how far it's pulled in] so the edges can be bevelled.
+function moulded(on, outline, levels, paint, o = {}) {
+	const n = outline.length, turn = Math.sign(outline.reduce((t, a, i) => { const b = outline[(i + 1) % n]; return t + a[0] * b[1] - b[0] * a[1]; }, 0));
+	const inward = outline.map((_, i) => { const a = outline[(i + n - 1) % n], b = outline[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l * turn, (b[0] - a[0]) / l * turn]; });
+	const rings = levels.map(([z, d]) => outline.map(([x, y], i) => place(on, [x + inward[i][0] * d, y + inward[i][1] * d, z])));
+	for (let k = 0; k + 1 < rings.length; k++) for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([rings[k][i], rings[k][j], rings[k + 1][j], rings[k + 1][i]], paint, { ...o, round: true }); }
+	face(rings[0], paint, o); face(rings.at(-1), paint, o);
+}
+const rounded = (x0, x1, y0, y1, r, n = 6) => [[x1 - r, y1 - r, 0], [x0 + r, y1 - r, 1], [x0 + r, y0 + r, 2], [x1 - r, y0 + r, 3]].flatMap(([x, y, q]) => Array.from({ length: n + 1 }, (_, i) => { const a = (q + i / n) * Math.PI / 2; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; }));
+const soften = (pts, times = 2) => { for (; times--;) pts = pts.flatMap((a, i) => { const b = pts[(i + 1) % pts.length]; return [[0, 1].map(k => mix(a[k], b[k], 0.22)), [0, 1].map(k => mix(a[k], b[k], 0.78))]; }); return pts; };
+const mirrored = half => [...half, ...half.map(([x, y]) => [-x, y]).reverse()];
+const inBox = (x, y, cx, cy, hw, hh, r = 0) => Math.hypot(Math.max(Math.abs(x - cx) - hw + r, 0), Math.max(Math.abs(y - cy) - hh + r, 0)) <= r;
 
 // Deck: loose boards on bearers, a little uneven at the ends.
 const FLOOR = 0.17, LEFT = -1.72, RIGHT = 2.42, BEARERS = [-1.55, -0.6, 0.35, 1.3, 2.25], DZ = 1.12, ROWS = 13;
@@ -160,11 +174,41 @@ both(s => { const q = place(A, [0.13 * s, 0, 0.1]); box([-0.02, 0.02], [TOP + 0.
 
 // Things in use: the transmitter, a battery and a driver on the desk, a tool case on the deck.
 {
-	const T = frame([0.9, TOP, -0.36], 0.3, 0);
-	box([-0.1, 0.1], [0, 0.055], [-0.075, 0.075], 'black', {}, T);
-	box([-0.055, 0.055], [0.055, 0.058], [0.0, 0.062], 'glass', {}, T);
-	both(s => { tube(place(T, [0.055 * s, 0.05, -0.035]), place(T, [0.055 * s, 0.095, -0.035]), 0.009, 0.013, 'metal', 10); });
-	tube(place(T, [0, 0.05, -0.07]), place(T, [0.02, 0.24, -0.12]), 0.008, 0.006, 'dark', 10);
+	{ // Transmitter, after a Spektrum DX8e: it rests on its feet and the handle behind, face tipped back.
+		const turn = 0.16, tip = 1.08, u = 0.000505, f = [Math.sin(turn), 0, Math.cos(turn)], C = Math.cos(tip), S = Math.sin(tip); // u: outlines below are in drawing units
+		const T = { at: [0.95, TOP + 0.012, -0.3], x: [f[2], 0, -f[0]], y: [-f[0] * C, S, -f[2] * C], z: [f[0] * S, C, f[2] * S] }, at = (x, y, z) => place(T, [x * u, y * u, z]);
+		const shape = half => mirrored(half).map(([x, y]) => [x * u, y * u]);
+		const GX = 143, GY = 305; // the gimbals
+		moulded(T, soften(shape([[118, 34], [140, 12], [172, 0], [200, 4], [214, 60], [232, 160], [247, 262], [238, 350], [222, 425], [190, 452], [110, 462], [60, 480]])), [[-0.03, 0.003], [-0.02, 0], [0.012, 0], [0.02, 0.0035]], 'ink', { look: p => {
+			const q = local(T, p), x = q[0] / u, y = q[1] / u, a = Math.abs(x); if (q[2] < 0.0195) return ['ink', a > 200 ? 0.06 : 0];
+			const r = Math.hypot(a - GX, y - GY);
+			if (r < 68) return r > 55 ? ['metal', -0.42 + (y - GY) * 0.004] : r > 50 ? ['ink', -0.4] : inBox(a, y, GX, GY, 34, 22, 5) ? ['ink', -0.5] : ['ink', -0.2];
+			if (inBox(x, y, 0, 108, 106, 56, 10)) { // screen
+				if (!inBox(x, y, 0, 111, 90, 44, 4)) return ['ink', -0.4];
+				return inBox(x, y, -30, 112, 20, 9) || inBox(x, y, 42, 114, 27, 4) || inBox(x, y, 38, 114, 5, 17) || inBox(x, y, 0, 76, 70, 2) || inBox(x, y, -40, 142, 34, 3) ? ['dark', 0] : ['glass', 0.02];
+			}
+			if (inBox(x, y, 0, 108, 113, 63, 14)) return ['orange', -0.05];
+			if (inBox(x, y, 72, 206, 40, 13, 3)) return ['orange', 0.05]; if (inBox(x, y, -72, 206, 38, 11, 3)) return ['cream', -0.05]; // the name
+			if (inBox(a, y, 148, 418, 56, 17, 5)) return ['ink', -0.45];
+			if (inBox(x, y, -148, 124, 17, 16, 5) || inBox(x, y, -140, 84, 17, 16, 5)) return ['ink', -0.4]; // clear, back
+			if (inBox(x, y, 148, 104, 17, 46, 12)) return ['ink', -0.5];
+			return ['ink', a > 178 + Math.max(0, y - 200) * 0.12 ? 0.1 : 0]; // rubber grips
+		} });
+		moulded(T, shape([[21, 172], [30, 215], [30, 470], [24, 492]]), [[0.01, 0], [0.025, 0], [0.03, 0.003]], 'ink', { tone: 0.12, look: p => { // spine
+			const q = local(T, p), x = q[0] / u, y = q[1] / u; if (q[2] < 0.029) return ['ink', 0];
+			for (let i = 0; i < 5; i++) if (Math.abs(x + 16 - i * 8) < 2.6 && y > 376 && y < 392 + [4, 9, 6, 13, 10][i]) return ['orange', 0.05];
+			return inBox(x, y, 0, 312, 13, 24, 4) ? ['ink', -0.4] : Math.abs(x) < 4 && y > 186 && y < 250 ? ['cream', 0] : ['ink', 0]; } });
+		both(s => tube(at(26 * s, 468, 0.008), at(74 * s, 468, 0.008), 0.013, 0.013, 'ink', 18)); // hinge
+		moulded(T, soften(shape([[92, 452], [24, 548]]), 1), [[-0.022, 0], [-0.008, 0]], 'ink'); // carry handle
+		moulded(T, soften(shape([[24, 470], [23, 560], [13, 650], [7, 664]]), 1), [[-0.004, 0.0015], [0, 0], [0.009, 0], [0.013, 0.0015]], 'ink', { tone: 0.06 }); // antenna
+		both(s => { // sticks and switches
+			const lean = s > 0 ? 6 : -14; tube(at(GX * s, GY, 0.018), at(GX * s, GY + lean, 0.052), 0.0032, 0.0032, 'metal', 10); tube(at(GX * s, GY + lean, 0.05), at(GX * s, GY + lean * 1.2, 0.062), 0.0054, 0.006, 'metal', 14);
+			const flick = (x, y, dx, dy, z = 0.036) => { tube(at(x, y, 0.018), at(x, y, 0.025), 0.0062, 0.0058, 'metal', 12); tube(at(x, y, 0.025), at(x + dx, y + dy, z), 0.0026, 0.0038, 'metal', 10); };
+			flick(172 * s, 416, 6 * s, 24); if (s < 0) flick(-128, 420, 3, 26); else tube(at(130, 419, 0.018), at(130, 419, 0.03), 0.0078, 0.007, 'metal', 18);
+			tube(at(196 * s, 436, -0.006), at(222 * s, 478, -0.004), 0.003, 0.0046, 'metal', 10);
+		});
+		tube(at(148, 68, 0.019), at(148, 140, 0.019), 0.0062, 0.0062, 'graphite', 14); // roller
+	}
 	const K = frame([-0.9, TOP, -0.3], 0.5, 0);
 	box([-0.05, 0.05], [0, 0.05], [-0.085, 0.085], 'orange', { look: p => { const z = local(K, p)[2]; return [z > 0.02 && z < 0.055 ? 'cream' : 'orange', 0]; } }, K);
 	tube([-0.98, TOP + 0.014, -0.62], [-0.9, TOP + 0.014, -0.68], 0.014, 0.014, 'orange', 12); tube([-0.9, TOP + 0.014, -0.68], [-0.8, TOP + 0.014, -0.755], 0.005, 0.005, 'metal', 8);
@@ -214,17 +258,39 @@ both(s => { const q = place(A, [0.13 * s, 0, 0.1]); box([-0.02, 0.02], [TOP + 0.
 
 // Portable power station behind the tool case, and the cable from it up over the end of the desk to the back of the printer.
 {
-	const B = frame([2.1, FLOOR, -0.2], -0.12, 0), part = (x, y, z, paint, o) => box(x, y, z, paint, o, B);
-	both(s => part([0.12 * s - 0.03, 0.12 * s + 0.03], [0, 0.015], [-0.1, 0.1], 'ink'));
-	part([-0.18, 0.18], [0.015, 0.27], [-0.12, 0.12], 'metal', { look: p => { const [, y] = local(B, p); return y < 0.06 ? ['orange', 0] : ['metal', 0]; } });
-	part([-0.165, 0.165], [0.075, 0.255], [0.12, 0.126], 'black', { look: p => { // screen, charge bar and sockets
+	const B = frame([2.1, FLOOR, -0.2], -0.12, 0), hw = 0.2, top = 0.285, front = 0.13;
+	both(s => both(e => box([0.14 * s - 0.028, 0.14 * s + 0.028], [0, 0.02], [0.085 * e - 0.02, 0.085 * e + 0.02], 'ink', {}, B)));
+	moulded(B, rounded(-hw, hw, 0.014, top, 0.032), [[-front, 0.012], [-front + 0.012, 0], [front - 0.012, 0], [front, 0.012]], 'graphite', { tone: 0.04, look: p => {
+		const [x, y, z] = local(B, p);
+		if (Math.abs(x) > hw - 0.002 && inBox(z, y, 0, 0.165, 0.075, 0.05, 0.008)) return (z * 62 + 40) % 1 < 0.5 ? ['ink', -0.3] : ['graphite', 0]; // fan grille
+		if (Math.abs(z - 0.098) < 0.0018) return ['ink', -0.1]; // where the front half of the shell joins
+		return ['graphite', y < 0.05 ? -0.1 : 0]; } });
+	// Front panel. AC outlets on the left, display and USB in the middle, 12 V on the right.
+	const AC = [[-0.122, 0.206], [-0.122, 0.116]], SEG = [[0, 1, 2, 4, 5, 6], [2, 5], [0, 2, 3, 4, 6], [0, 2, 3, 5, 6], [1, 2, 3, 5], [0, 1, 3, 5, 6], [0, 1, 3, 4, 5, 6], [0, 2, 5], [0, 1, 2, 3, 4, 5, 6], [0, 1, 2, 3, 5, 6]];
+	const digit = (n, x, y) => SEG[n].some(k => (k % 3 ? inBox(x, y, k % 3 === 1 ? -0.008 : 0.008, k < 3 ? 0.0085 : -0.0085, 0.0022, 0.0078) : inBox(x, y, 0, 0.017 - k / 3 * 0.017, 0.008, 0.0022)));
+	moulded(B, rounded(-0.176, 0.176, 0.048, 0.262, 0.016), [[front - 0.002, 0], [front + 0.003, 0], [front + 0.005, 0.002]], 'ink', { look: p => {
 		const [x, y] = local(B, p);
-		if (Math.abs(x) < 0.055 && y > 0.18 && y < 0.24) return y < 0.198 && y > 0.187 && x < 0.03 && x > -0.045 ? ['leaf', 0.1] : ['glass', 0.1];
-		for (const [u, v] of [[-0.115, 0.21], [-0.115, 0.125], [0.115, 0.21], [0.115, 0.125]]) if (Math.hypot(x - u, y - v) < 0.026) return ['metal', 0];
-		return ['black', 0]; } });
-	both(s => part([0.15 * s - 0.014, 0.15 * s + 0.014], [0.27, 0.315], [-0.02, 0.02], 'black')); part([-0.164, 0.164], [0.305, 0.328], [-0.022, 0.022], 'black');
-	const plug = place(B, [-0.115, 0.21, 0.126]), out = place(B, [-0.115, 0.21, 0.165]); tube(plug, out, 0.02, 0.016, 'ink', 14);
-	const run = [out, place(B, [-0.13, 0.17, 0.215]), [1.92, FLOOR + 0.03, 0.05], [1.84, FLOOR + 0.01, -0.12], [1.8, FLOOR + 0.012, -0.36], [1.9, FLOOR + 0.12, -0.56], [1.915, FLOOR + 0.45, -0.6], [1.89, TOP - 0.05, -0.6], [1.83, TOP + 0.02, -0.61], [1.74, TOP + 0.011, -0.65], [1.62, TOP + 0.011, -0.75], [1.52, TOP + 0.03, -0.77], [1.47, TOP + 0.09, -0.7], [1.47, TOP + 0.1, -0.64]];
+		if (inBox(x, y, 0.004, 0.211, 0.06, 0.034, 0.006)) { // display: charge in percent, a bar, input and output
+			if (digit(8, x + 0.034, y - 0.217) || digit(6, x + 0.01, y - 0.217)) return ['glass', 0.3];
+			if (inBox(x, y, -0.013, 0.186, 0.031, 0.0035)) return x < 0.01 && ((x + 0.044) * 125) % 1 < 0.78 ? ['leaf', 0.1] : ['ink', 0.1];
+			return inBox(x, y, 0.04, 0.23, 0.014, 0.003) || inBox(x, y, 0.036, 0.219, 0.01, 0.003) || inBox(x, y, 0.04, 0.199, 0.014, 0.003) || inBox(x, y, 0.034, 0.188, 0.008, 0.003) ? ['glass', -0.05] : ['ink', -0.6];
+		}
+		for (const [cx, cy] of AC) if (inBox(x, y, cx, cy, 0.036, 0.036, 0.011)) {
+			const u = Math.abs(x - cx), v = y - cy; if (!inBox(x, y, cx, cy, 0.032, 0.032, 0.009)) return ['graphite', 0.1];
+			return (Math.abs(u - 0.0115 + (v - 0.007) * 0.45) < 0.0027 && Math.abs(v - 0.007) < 0.0085) || (u < 0.0027 && Math.abs(v + 0.014) < 0.0085) ? ['ink', -0.6] : ['graphite', -0.12]; // slots
+		}
+		for (const cx of [-0.044, -0.014]) if (inBox(x, y, cx, 0.143, 0.0105, 0.0052, 0.005)) return inBox(x, y, cx, 0.143, 0.0075, 0.0024, 0.002) ? ['ink', -0.6] : ['metal', -0.15]; // USB-C
+		for (const cx of [0.02, 0.052]) if (inBox(x, y, cx, 0.143, 0.0125, 0.0068, 0.001)) return inBox(x, y, cx, 0.1415, 0.01, 0.0032) ? ['ink', -0.6] : ['metal', -0.15]; // USB-A
+		if (Math.hypot(x - 0.004, y - 0.098) < 0.0135) return Math.hypot(x - 0.004, y - 0.098) < 0.0105 ? ['graphite', 0] : ['orange', 0]; // power button
+		const r = Math.hypot(x - 0.124, y - 0.206); if (r < 0.031) return r > 0.026 ? ['metal', -0.12] : r > 0.018 ? ['graphite', -0.1] : r > 0.005 ? ['ink', -0.6] : ['metal', -0.1]; // 12 V socket
+		for (const cx of [0.108, 0.14]) { const q = Math.hypot(x - cx, y - 0.143); if (q < 0.0105) return q > 0.0075 ? ['graphite', 0.1] : q > 0.0025 ? ['ink', -0.6] : ['metal', 0]; }
+		if (inBox(x, y, 0.124, 0.098, 0.026, 0.0035)) return ['orange', 0];
+		return ['ink', 0.04]; } });
+	// Carry handle, moulded in one piece with the shell and gripped in rubber.
+	moulded(B, [[0.184, top - 0.012], [0.172, top + 0.036], [0.162, top + 0.05], [0.145, top + 0.056], [-0.145, top + 0.056], [-0.162, top + 0.05], [-0.172, top + 0.036], [-0.184, top - 0.012], [-0.146, top - 0.012], [-0.138, top + 0.022], [-0.128, top + 0.03], [0.128, top + 0.03], [0.138, top + 0.022], [0.146, top - 0.012]], [[-0.034, 0.004], [-0.029, 0], [0.029, 0], [0.034, 0.004]], 'graphite', { look: p => [Math.abs(local(B, p)[0]) < 0.105 ? 'ink' : 'graphite', 0.04] });
+	const [px, py] = AC[0], plug = place(B, [px, py, front + 0.004]), out = place(B, [px, py - 0.004, front + 0.05]);
+	moulded({ ...B, at: place(B, [px, py, 0]) }, rounded(-0.021, 0.021, -0.021, 0.021, 0.008, 3), [[front + 0.004, 0], [front + 0.024, 0], [front + 0.032, 0.007]], 'ink', { tone: 0.1 }); tube(plug, out, 0.0135, 0.0105, 'ink', 14);
+	const run = [out, place(B, [-0.128, 0.165, 0.215]), [1.92, FLOOR + 0.03, 0.05], [1.84, FLOOR + 0.01, -0.12], [1.8, FLOOR + 0.012, -0.36], [1.9, FLOOR + 0.12, -0.56], [1.915, FLOOR + 0.45, -0.6], [1.89, TOP - 0.05, -0.6], [1.83, TOP + 0.02, -0.61], [1.74, TOP + 0.011, -0.65], [1.62, TOP + 0.011, -0.75], [1.52, TOP + 0.03, -0.77], [1.47, TOP + 0.09, -0.7], [1.47, TOP + 0.1, -0.64]];
 	const curve = []; // smooth line through those points
 	for (let i = 0; i + 1 < run.length; i++) { const a = run[Math.max(i - 1, 0)], b = run[i], c = run[i + 1], d = run[Math.min(i + 2, run.length - 1)]; for (let j = 0; j < 10; j++) { const u = j / 10; curve.push(b.map((v, k) => v + 0.5 * u * (c[k] - a[k] + u * (2 * a[k] - 5 * v + 4 * c[k] - d[k] + u * (3 * (v - c[k]) + d[k] - a[k]))))); } }
 	curve.push(run.at(-1));
@@ -249,6 +315,7 @@ function triangles(p) { // ear clipping, for outlines with notches
 		if (idx.some(j => { const t = p[j]; return t !== a && t !== b && t !== q && area(a, b, t) * sign > 0 && area(b, q, t) * sign > 0 && area(q, a, t) * sign > 0; })) continue;
 		out.push([a, b, q]); idx.splice(i, 1); break;
 	}
+	if (idx.length > 4) console.warn('An outline crosses itself, so part of it is missing.');
 	out.push(idx.map(i => p[i])); return out;
 }
 faces.forEach((f, id) => {
