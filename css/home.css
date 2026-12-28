@@ -1,6 +1,13 @@
 :root {
 	--ink: #14111b;
 	--cream: #fffaf0;
+	/* The UI is made of slightly aged, fine-grained plastic, lit softly from above. */
+	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .17 0 0 0 0 .12 .55 0 0 0 -.17'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.38'/%3E%3C/svg%3E");
+	--plastic: var(--grain), linear-gradient(#e9e3d3, #dad2be);
+	--moulded: inset 0 1px 0 rgb(255 255 255 / .75), inset 1px 0 0 rgb(255 255 255 / .25), inset 0 -1px 0 rgb(80 66 40 / .35), 0 0 0 1px rgb(60 50 34 / .45), 0 2px 3px rgb(25 30 45 / .3), 0 10px 20px -6px rgb(25 30 45 / .42);
+	--sunk: inset 0 2px 5px rgb(0 0 0 / .65), 0 1px 0 rgb(255 255 255 / .6), 0 -1px 0 rgb(60 50 34 / .35);
+	--bezel: #1d1c20;
+	--label: Saira, "Nunito Sans", sans-serif; /* squared lettering for small working text */
 	--gutter: clamp(1.25rem, 8vw, 11rem);
 	--column: 46rem; /* the projects, and the frost behind them */
 
@@ -75,65 +82,100 @@ h1, h2, h3 { font-family: Outfit, "Nunito Sans", sans-serif; font-weight: 600; l
 .intro { min-height: max(100svh, 560px); display: grid; }
 .intro-text { align-self: center; padding: 3rem var(--gutter) 24vh; }
 h1 { font-weight: 700; font-size: clamp(3.250rem, 8.500vw, 9rem); line-height: .95; letter-spacing: -.025em; }
-.headline { max-width: 32ch; margin-top: 1.600rem; font-size: clamp(1.300rem, 1.950vw, 1.900rem); font-weight: 750; line-height: 1.38; letter-spacing: -.008em; text-wrap: pretty; }
-/* Buttons: a plain dark pill with an arrow that nudges the way it leads. */
-.button {
-	display: inline-flex; align-items: center; gap: .6rem;
-	padding: .7rem 1.150rem .7rem 1.350rem;
-	background: var(--ink); color: var(--cream);
-	border-radius: 99px;
-	font: 650 1.050rem/1.3 "Nunito Sans", system-ui, sans-serif; text-decoration: none;
-	transition: background-color .2s ease;
+.headline { max-width: 29ch; margin-top: 1.600rem; font-size: clamp(1.300rem, 1.950vw, 1.900rem); font-family: Outfit, "Nunito Sans", sans-serif; font-weight: 500; line-height: 1.38; text-wrap: pretty; }
+/* The deck: one moulded unit with keys like a tape deck's. Each key is hinged at the back, so pressing
+   it tips the front edge down: the face swings lower and the front of the key drops out of sight. */
+@property --lift { syntax: "<length>"; inherits: true; initial-value: 0px; }
+.deck { display: inline-flex; margin-top: 2rem; padding: .6rem; border-radius: .45rem; background: var(--plastic); box-shadow: var(--moulded); }
+.keys { display: flex; gap: 2px; padding: 0 2px 2px; border-radius: .2rem; background: var(--bezel); box-shadow: var(--sunk); }
+.key {
+	--face: #e6dfce; --front: #a69d88; --lift: .5rem;
+	position: relative; display: flex; align-items: center; justify-content: center; gap: .7rem;
+	min-width: 4rem; height: 4.250rem; padding: 0 1.200rem calc(var(--lift) + .8rem); border: 0; border-radius: 0 0 .2rem .2rem;
+	color: var(--ink); cursor: pointer;
+	/* From the top: grain, finger ridges, the front of the key, and the dished face */
+	background:
+		var(--grain),
+		repeating-linear-gradient(rgb(0 0 0 / .34) 0 1px, rgb(255 255 255 / .38) 1px 2px, transparent 2px 4px) 50% calc(100% - var(--lift) - .4rem) / calc(100% - 1.100rem) 10px no-repeat,
+		linear-gradient(rgb(255 255 255 / .45) 0 1px, transparent 1px, rgb(0 0 0 / .3)) 0 100% / 100% var(--lift) no-repeat,
+		linear-gradient(var(--front), var(--front)) 0 100% / 100% var(--lift) no-repeat,
+		linear-gradient(rgb(0 0 0 / .16), transparent 45%, rgb(255 255 255 / .16)) 0 0 / 100% 100%,
+		var(--face);
+	box-shadow: inset 0 3px 4px rgb(0 0 0 / .4), inset 1px 0 0 rgb(255 255 255 / .22), inset -1px 0 0 rgb(0 0 0 / .14);
+	font: 600 .950rem/1.3 var(--label); font-stretch: 125%; text-decoration: none;
+	transition: --lift .09s ease-out, box-shadow .09s ease-out, filter .09s ease-out;
 }
-.arrow { flex: none; width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
-.intro-links { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 2rem; }
-.round { justify-content: center; width: 2.765rem; height: 2.765rem; padding: 0; } /* as tall as the pill */
-.round svg { width: 1.3rem; height: 1.3rem; }
-.round .line { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.main { --face: #d9662f; --front: #96401f; }
+.blue { --face: #8499a6; --front: #526571; }
+.key:active, .key[aria-expanded=true] { --lift: 1px; filter: brightness(.88); box-shadow: inset 0 7px 9px rgb(0 0 0 / .5), inset 2px 0 3px rgb(0 0 0 / .22), inset -2px 0 3px rgb(0 0 0 / .22); }
+.key svg { flex: none; width: 1.3rem; height: 1.3rem; }
+.key .arrow { width: 1.1rem; height: 1.1rem; }
+.arrow, .deck .line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.arrow { transition: transform .2s ease; }
 
-/* Email: opens out to show the address, for anyone without a mail app set up. */
-.email { gap: 0; padding: 0; }
-.email button { flex: none; display: grid; place-items: center; width: 2.765rem; height: 2.765rem; padding: 0; border: 0; border-radius: 99px; background: none; color: inherit; cursor: pointer; }
-.email svg { width: 1.3rem; height: 1.3rem; }
-.email .line { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* The display: slides out of the deck with the email address, for anyone without a mail app set up. */
 .address { display: grid; grid-template-columns: 0fr; visibility: hidden; transition: grid-template-columns .3s ease, visibility .3s; }
-.address > div { display: flex; align-items: center; min-width: 0; overflow: hidden; }
-.address a { color: inherit; text-decoration: none; white-space: nowrap; }
-.email.open .address { grid-template-columns: 1fr; visibility: visible; }
-.address .tick, .copied .sheets { display: none; }
+.address > div { min-width: 0; overflow: hidden; }
+.open .address > div { overflow: clip; overflow-clip-margin: 2px; }
+.open .address { grid-template-columns: 1fr; visibility: visible; }
+.display {
+	position: relative; display: flex; align-items: center; justify-content: space-between; height: calc(4.250rem + 2px); margin-left: .6rem; padding-left: 1.150rem;
+	border-radius: .2rem; background: linear-gradient(168deg, rgb(255 255 255 / .11) 38%, transparent 38.5%), linear-gradient(#17161a, #232127); color: #ffb765;
+	box-shadow: var(--sunk);
+}
+.display a { color: inherit; font: 500 1rem/1.3 var(--label); font-stretch: 125%; text-decoration: none; white-space: nowrap; }
+.copy { flex: none; display: grid; place-items: center; width: 3.250rem; height: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.copy svg { width: 1.3rem; height: 1.3rem; }
+.copy .tick, .copied .sheets { display: none; }
 .copied .tick { display: inline; }
-.email :focus-visible { outline: 2px solid var(--cream); outline-offset: -4px; border-radius: 99px; }
 
-/* Projects: an overview to take in at a glance. Each one is a solid tile holding a picture, a name and a sentence. */
+/* Projects: an overview to take in at a glance. Each one is a moulded unit
+   with its picture set into the face like a screen, above a name and a sentence. */
 #projects { padding: 9vh var(--gutter) 0; }
 #projects h2 { margin-bottom: 1.500rem; }
 #projects ul { list-style: none; display: grid; max-width: var(--column); }
-#projects-list { grid-template-columns: 1fr 1fr; gap: 1.250rem; }
-#more-list { grid-template-columns: repeat(3, 1fr); gap: 1.250rem; margin-top: 1.250rem; }
-#projects li { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: start; column-gap: 1rem; padding: 1rem 1.250rem 1.200rem; border-radius: 1.1rem; background: var(--cream); overflow: hidden; }
-.cover { grid-column: 1 / -1; aspect-ratio: 8 / 5; margin: -1rem -1.250rem 1rem; overflow: hidden; }
+#projects-list { grid-template-columns: 1fr 1fr; gap: 1.500rem 1.250rem; }
+#more-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.400rem 1.250rem; margin-top: 1.500rem; }
+#more-list li { padding: 1rem 1.100rem 1.100rem; column-gap: .5rem; }
+#projects li {
+	position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: start; column-gap: 1rem;
+	padding: .7rem 1.200rem 1.150rem; border-radius: .45rem; background: var(--plastic); box-shadow: var(--moulded);
+}
+/* The screen: a dark frame sunk into the face, with glass over the picture. Below it, a seam in the casing. */
+.cover {
+	position: relative; grid-column: 1 / -1; aspect-ratio: 8 / 5; margin: 0 -.5rem 1.450rem; padding: .45rem;
+	border-radius: .3rem; background: linear-gradient(#141316, #2b292e); box-shadow: var(--sunk);
+}
+.cover div { height: 100%; overflow: hidden; border-radius: .15rem; }
+.cover::before { content: ""; position: absolute; inset: calc(100% + .7rem) -.7rem auto; height: 2px; background: linear-gradient(rgb(60 50 34 / .5) 50%, rgb(255 255 255 / .7) 50%); }
+.cover::after { content: ""; position: absolute; inset: .45rem; border-radius: .15rem; background: linear-gradient(158deg, rgb(255 255 255 / .17) 27%, transparent 27.3%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .45), inset 0 3px 7px rgb(0 0 0 / .4); }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
 h3 { font: 750 1.750rem/1.2 "Nunito Sans", system-ui, sans-serif; letter-spacing: -.02em; }
-#more-list h3 { font-size: 1.300rem; }
+#more-list h3 { font-size: 1.250rem; }
 h3 a { color: inherit; text-decoration: none; }
 h3 a::after { content: ""; position: absolute; inset: 0; } /* the whole project is the link */
 h3 span { background: linear-gradient(currentColor, currentColor) 0 100% / 0 .07em no-repeat; transition: background-size .25s ease; }
-.date { font-size: 1rem; font-weight: 500; white-space: nowrap; }
+.date { font: 550 .9rem/1.4 var(--label); font-stretch: 125%; white-space: nowrap; }
+/* Lit while a project is still going. */
+.lamp { display: inline-block; width: .55rem; height: .55rem; margin-right: .55rem; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #8d7a70, #4a3b36 65%); box-shadow: 0 0 0 1.500px #35302b, 0 1.500px 0 1.500px rgb(255 255 255 / .6); }
+.lamp.on { background: radial-gradient(circle at 38% 30%, #ffe9c4, #ff8a2b 45%, #d9541a); }
 #projects p { grid-column: 1 / -1; margin-top: .3rem; font-size: 1.100rem; font-weight: 550; line-height: 1.45; text-wrap: pretty; }
 #more-list p { font-size: 1rem; }
+#more-list .date { font-size: .820rem; }
+#more-list .lamp { margin-right: .4rem; }
 
 @media (hover: hover) {
-	.button:hover { background: #3a3350; }
+	.key:not(:active, [aria-expanded=true]):hover { filter: brightness(1.06); }
 	#projects li:hover h3 span { background-size: 100% .07em; }
 	#projects li:hover .cover img { transform: scale(1.035); }
-	.address a:hover { text-decoration: underline; text-underline-offset: .25em; }
+	.display a:hover { text-decoration: underline; text-underline-offset: .25em; }
 	.scroll-cue:hover .arrow { transform: translateY(3px); }
 }
-.button:active { background: #4c4468; }
 #projects li:has(a:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
 #projects a:focus-visible { outline: none; }
 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; border-radius: 2px; }
-.button:focus-visible { outline-offset: 3px; border-radius: 99px; }
+.key:focus-visible { outline: 3px solid var(--ink); outline-offset: -.4rem; border-radius: .2rem; }
+.display :focus-visible { outline: 2px solid currentColor; outline-offset: -.3rem; border-radius: .2rem; }
 
 .contact { padding: clamp(8rem, 34vh, 18rem) var(--gutter) 46vh; }
 h2 { font-size: clamp(2.250rem, 4vw, 4rem); line-height: 1.1; margin-bottom: 1rem; }
@@ -152,11 +194,19 @@ h2 { font-size: clamp(2.250rem, 4vw, 4rem); line-height: 1.1; margin-bottom: 1re
 }
 
 @media (max-width: 600px) {
+	/* The display drops down below the keys. */
+	.deck { flex-direction: column; }
+	.key { flex: 1 1 auto; }
+	.address { grid-template: 0fr / 1fr; transition-property: grid-template-rows, visibility; }
+	.open .address { grid-template: 1fr / 1fr; }
+	.address > div { min-height: 0; }
+	.display { margin: .6rem 0 0; }
+	.display a { font-size: .950rem; }
 	#projects-list, #more-list { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
 	html { scroll-behavior: auto; }
 	.drift { animation-play-state: paused; }
-	.button, .arrow, h3 span, .cover img, .address { transition: none; }
+	.key, .arrow, h3 span, .cover img, .address { transition: none; }
 }
