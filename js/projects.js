@@ -5,7 +5,7 @@
  */
 const PROJECTS = {
 	ilybyidiom: {
-		date: 'Jan 2026 – now',
+		date: '2026',
 		summary: 'My startup\'s alarm and voice assistant for older Australians living alone.',
 		cover: { src: 'imgs/projects/ily-cover.webp', alt: 'The ILY pendant and its voice assistant dock' },
 		facts: { Role: 'Co-founder, CTO', Built: 'Pendant, voice dock, mobile app', Stack: 'C++ on FreeRTOS, Rust, React Native', Status: 'Pre-orders open' },
@@ -70,6 +70,29 @@ const PROJECTS = {
 		overview: `<p>PosTrax automatically scores yacht races using a custom RTK GNSS system.</p>
 			<p>TODO: more detail.</p>`,
 		details: { Role: 'Sole engineer', Type: 'Hardware + software', Stack: 'RTK GNSS, TODO', Status: 'TODO' },
+		photos: [],
+	},
+	spektrum: {
+		date: '2026',
+		summary: 'Turns my RC transmitter into a Bluetooth joystick for drone simulators.',
+		cover: { src: 'imgs/projects/spektrum-cover.webp', alt: 'A Spektrum DX8e transmitter beside the adapter on a breadboard, with a drone simulator on the monitor behind' },
+		facts: { Built: 'Wireless adapter and its firmware', Stack: 'C++ on Arduino Nano and ESP32', Updates: 'About 91 Hz' },
+		title: 'Spektrum Adapter', url: 'https://github.com/ju-lewis/spektrum-ble-adapter',
+		shots: [
+			{ src: 'imgs/projects/spektrum-board.webp', width: 960, height: 704, alt: 'The receiver wired to an Arduino Nano and an ESP32 on a breadboard' },
+		],
+		tagline: 'A Bluetooth joystick from an RC transmitter.',
+		overview: `<p>I built a wireless adapter that turns my Spektrum DX8e, a transmitter with no built-in computer support, into a
+			Bluetooth joystick for drone simulators like Liftoff. An Arduino Nano reads up to eight PWM channels from an AR8010T
+			receiver, timing each pulse with a 0.5µs hardware timer, and sends them over a checksummed serial link to an ESP32,
+			which appears as a standard Bluetooth joystick on Windows, macOS and Linux with no drivers or companion software.
+			Splitting the work across two boards meant I only had to level-shift one signal instead of eight.</p>
+			<p>While test flying I noticed the throttle was jittery, and recording the raw frames showed that every stick was
+			wobbling in sync, which pointed to the firmware rather than the transmitter. The cause was the main loop briefly
+			disabling interrupts, so some pulses were timestamped late. Moving to a lock-free ring buffer cut throttle jitter by
+			about 9x (5.6µs to 0.6µs standard deviation) without any smoothing filter or added lag, and the adapter now updates
+			at about 91Hz.</p>`,
+		details: { Type: 'Hardware + firmware', Stack: 'C++, Arduino Nano, ESP32', Year: '2026' },
 		photos: [],
 	},
 	microqwen: {

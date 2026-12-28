@@ -134,7 +134,7 @@ h1 { font-weight: 700; font-size: clamp(3.250rem, 8.500vw, 9rem); line-height: .
 #projects { padding: 9vh var(--gutter) 0; }
 #projects h2 { margin-bottom: 1.500rem; }
 #projects ul { list-style: none; display: grid; max-width: var(--column); }
-#projects-list { grid-template-columns: 1fr 1fr; gap: 1.500rem 1.250rem; }
+#projects-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.500rem 1.250rem; }
 #more-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.400rem 1.250rem; margin-top: 1.500rem; }
 #more-list li { padding: 1rem 1.100rem 1.100rem; column-gap: .5rem; }
 #projects li {
@@ -163,6 +163,15 @@ h3 span { background: linear-gradient(currentColor, currentColor) 0 100% / 0 .07
 #more-list p { font-size: 1rem; }
 #more-list .date { font-size: .820rem; }
 #more-list .lamp { margin-right: .4rem; }
+
+/* With an odd number of tiles, the last one lies on its side to fill the row. */
+@media (min-width: 681px) {
+	#projects-list li:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template: 1fr auto auto 1fr / calc(50% - .625rem) 1fr auto; padding-bottom: .7rem; }
+	#projects-list li:last-child:nth-child(odd) .cover { grid-area: 1 / 1 / -1 / 2; align-self: start; margin: 0 0 0 -.5rem; }
+	#projects-list li:last-child:nth-child(odd) .cover::before { display: none; }
+	#projects-list li:last-child:nth-child(odd) :is(h3, .date) { grid-row: 2; }
+	#projects-list li:last-child:nth-child(odd) p { grid-area: 3 / 2 / 4 / -1; }
+}
 
 @media (hover: hover) {
 	.key:not(:active, [aria-expanded=true]):hover { filter: brightness(1.06); }
@@ -193,6 +202,9 @@ h2 { font-size: clamp(2.250rem, 4vw, 4rem); line-height: 1.1; margin-bottom: 1re
 	.workshop { right: 1vw; bottom: 7lvh; width: min(98vw, 92lvh); background-image: url(../imgs/scene/workshop-small.webp); }
 }
 
+@media (max-width: 880px) { #more-list { grid-template-columns: 1fr; } }
+@media (max-width: 680px) { #projects-list { grid-template-columns: 1fr; } }
+
 @media (max-width: 600px) {
 	/* The display drops down below the keys. */
 	.deck { flex-direction: column; }
@@ -202,7 +214,6 @@ h2 { font-size: clamp(2.250rem, 4vw, 4rem); line-height: 1.1; margin-bottom: 1re
 	.address > div { min-height: 0; }
 	.display { margin: .6rem 0 0; }
 	.display a { font-size: .950rem; }
-	#projects-list, #more-list { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {
