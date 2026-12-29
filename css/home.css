@@ -9,7 +9,7 @@
 	--bezel: #1d1c20;
 	--label: Saira, "Nunito Sans", sans-serif; /* squared lettering for small working text */
 	--gutter: clamp(1.25rem, 8vw, 11rem);
-	--column: 46rem; /* the projects, and the frost behind them */
+	--column: 58rem; /* the projects, and the frost behind them */
 
 	/* The painted layers share one width, so they stay in proportion on any screen. */
 	--w: max(100vw, 135lvh);
@@ -129,58 +129,56 @@ h1 { font-weight: 700; font-size: clamp(3.250rem, 8.500vw, 9rem); line-height: .
 .copy .tick, .copied .sheets { display: none; }
 .copied .tick { display: inline; }
 
-/* Projects: an overview to take in at a glance. Each one is a moulded unit
-   with its picture set into the face like a screen, above a name and a sentence. */
+/* Projects: one equipment rack in painted metal. Each project is a module across its full width,
+   with a large picture beside the name; projects without a picture share the last row. */
 #projects { padding: 9vh var(--gutter) 0; }
 #projects h2 { margin-bottom: 1.500rem; }
-#projects ul { list-style: none; display: grid; max-width: var(--column); }
-#projects-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.500rem 1.250rem; }
-#more-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.400rem 1.250rem; margin-top: 1.500rem; }
-#more-list li { padding: 1rem 1.100rem 1.100rem; column-gap: .5rem; }
-#projects li {
-	position: relative; display: grid; grid-template-columns: 1fr auto; align-items: baseline; align-content: start; column-gap: 1rem;
-	padding: .7rem 1.200rem 1.150rem; border-radius: .45rem; background: var(--plastic); box-shadow: var(--moulded);
+.rack {
+	--rail: 1.700rem; --pad: 1.100rem;
+	max-width: var(--column); overflow: hidden; border-radius: .3rem; background: var(--grain), linear-gradient(#f1f0ea, #dfe0da);
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 0 0 1px rgb(38 44 54 / .55), 0 2px 4px rgb(25 30 45 / .3), 0 22px 44px -14px rgb(25 30 45 / .5);
 }
-/* The screen: a dark frame sunk into the face, with glass over the picture. Below it, a seam in the casing. */
-.cover {
-	position: relative; grid-column: 1 / -1; aspect-ratio: 8 / 5; margin: 0 -.5rem 1.450rem; padding: .45rem;
-	border-radius: .3rem; background: linear-gradient(#141316, #2b292e); box-shadow: var(--sunk);
+.rack ul { list-style: none; display: grid; }
+.rack li {
+	position: relative; display: grid; grid-template: auto auto 1fr / 1fr auto; grid-template-areas: "name name" "text text" "date go";
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / .7), inset 0 -1px 0 rgb(38 44 54 / .42); /* the seam between modules */
 }
-.cover div { height: 100%; overflow: hidden; border-radius: .15rem; }
-.cover::before { content: ""; position: absolute; inset: calc(100% + .7rem) -.7rem auto; height: 2px; background: linear-gradient(rgb(60 50 34 / .5) 50%, rgb(255 255 255 / .7) 50%); }
-.cover::after { content: ""; position: absolute; inset: .45rem; border-radius: .15rem; background: linear-gradient(158deg, rgb(255 255 255 / .17) 27%, transparent 27.3%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .45), inset 0 3px 7px rgb(0 0 0 / .4); }
+#projects-list li {
+	grid-template-columns: 50% 1fr auto; grid-template-rows: auto auto 1fr auto; grid-template-areas: "cover name name" "cover text text" "cover work work" "cover date go"; column-gap: 0; padding: var(--pad) var(--rail);
+	/* A screw in each corner, in line with the rails */
+	--screw: radial-gradient(circle, #596069 .09rem, #9aa09f .11rem .2rem, #5d646b .23rem .25rem, transparent .28rem);
+	background: var(--screw) .5rem 1rem / .7rem .7rem no-repeat, var(--screw) .5rem calc(100% - 1rem) / .7rem .7rem no-repeat, var(--screw) calc(100% - .5rem) 1rem / .7rem .7rem no-repeat, var(--screw) calc(100% - .5rem) calc(100% - 1rem) / .7rem .7rem no-repeat;
+}
+.cover { grid-area: cover; aspect-ratio: 8 / 5; overflow: hidden; border-radius: .15rem; background: var(--bezel); box-shadow: 0 0 0 2px #24262b, 0 3px 0 rgb(255 255 255 / .6); }
 .cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
-h3 { font: 750 1.750rem/1.2 "Nunito Sans", system-ui, sans-serif; letter-spacing: -.02em; }
-#more-list h3 { font-size: 1.250rem; }
+#projects-list :is(h3, p, .disciplines, .date) { margin-left: 1.900rem; }
+h3 { grid-area: name; font-size: clamp(1.700rem, 2.700vw, 2.500rem); line-height: 1.1; }
+#projects-list h3 { padding-top: .5rem; }
 h3 a { color: inherit; text-decoration: none; }
-h3 a::after { content: ""; position: absolute; inset: 0; } /* the whole project is the link */
-h3 span { background: linear-gradient(currentColor, currentColor) 0 100% / 0 .07em no-repeat; transition: background-size .25s ease; }
-.date { font: 550 .9rem/1.4 var(--label); font-stretch: 125%; white-space: nowrap; }
+h3 a::after { content: ""; position: absolute; inset: 0; } /* the whole module is the link */
+.rack p { grid-area: text; margin-top: .7rem; font-size: clamp(1.150rem, 1.550vw, 1.400rem); line-height: 1.45; text-wrap: pretty; }
+.date { grid-area: date; align-self: end; font: 550 .9rem/1.4 var(--label); font-stretch: 125%; white-space: nowrap; }
+.disciplines { grid-area: work; align-self: end; padding-top: .9rem; margin-bottom: .5rem; font: 550 .950rem/1.5 var(--label); font-stretch: 125%; text-wrap: balance; }
+.disciplines span { white-space: nowrap; }
+.go { grid-area: go; align-self: end; width: 1.400rem; height: 1.400rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease; }
 /* Lit while a project is still going. */
-.lamp { display: inline-block; width: .55rem; height: .55rem; margin-right: .55rem; border-radius: 50%; background: radial-gradient(circle at 38% 30%, #8d7a70, #4a3b36 65%); box-shadow: 0 0 0 1.500px #35302b, 0 1.500px 0 1.500px rgb(255 255 255 / .6); }
+.lamp { display: inline-block; width: .5rem; height: .5rem; margin-right: .55rem; border-radius: 50%; background: #6d625c; box-shadow: 0 0 0 1.500px #35302b; }
 .lamp.on { background: radial-gradient(circle at 38% 30%, #ffe9c4, #ff8a2b 45%, #d9541a); }
-#projects p { grid-column: 1 / -1; margin-top: .3rem; font-size: 1.100rem; font-weight: 550; line-height: 1.45; text-wrap: pretty; }
-#more-list p { font-size: 1rem; }
-#more-list .date { font-size: .820rem; }
-#more-list .lamp { margin-right: .4rem; }
-
-/* With an odd number of tiles, the last one lies on its side to fill the row. */
-@media (min-width: 681px) {
-	#projects-list li:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template: 1fr auto auto 1fr / calc(50% - .625rem) 1fr auto; padding-bottom: .7rem; }
-	#projects-list li:last-child:nth-child(odd) .cover { grid-area: 1 / 1 / -1 / 2; align-self: start; margin: 0 0 0 -.5rem; }
-	#projects-list li:last-child:nth-child(odd) .cover::before { display: none; }
-	#projects-list li:last-child:nth-child(odd) :is(h3, .date) { grid-row: 2; }
-	#projects-list li:last-child:nth-child(odd) p { grid-area: 3 / 2 / 4 / -1; }
-}
+#more-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#more-list li { padding: 1.200rem var(--rail) 1.200rem; }
+#more-list li + li { border-left: 1px solid rgb(38 44 54 / .42); }
+#more-list h3 { font-size: 1.400rem; }
+#more-list p { margin: .35rem 0 1.100rem; font-size: 1.100rem; }
 
 @media (hover: hover) {
 	.key:not(:active, [aria-expanded=true]):hover { filter: brightness(1.06); }
-	#projects li:hover h3 span { background-size: 100% .07em; }
-	#projects li:hover .cover img { transform: scale(1.035); }
+	.rack li:hover { background-color: rgb(255 255 255 / .3); }
+	.rack li:hover .cover img { transform: scale(1.025); }
+	.rack li:hover .go { transform: translate(3px, -3px); }
 	.display a:hover { text-decoration: underline; text-underline-offset: .25em; }
 	.scroll-cue:hover .arrow { transform: translateY(3px); }
 }
-#projects li:has(a:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+#projects li:has(a:focus-visible) { outline: 3px solid var(--ink); outline-offset: -4px; }
 #projects a:focus-visible { outline: none; }
 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 6px; border-radius: 2px; }
 .key:focus-visible { outline: 3px solid var(--ink); outline-offset: -.4rem; border-radius: .2rem; }
@@ -202,8 +200,18 @@ h2 { font-size: clamp(2.250rem, 4vw, 4rem); line-height: 1.1; margin-bottom: 1re
 	.workshop { right: 1vw; bottom: 7lvh; width: min(98vw, 92lvh); background-image: url(../imgs/scene/workshop-small.webp); }
 }
 
-@media (max-width: 880px) { #more-list { grid-template-columns: 1fr; } }
-@media (max-width: 680px) { #projects-list { grid-template-columns: 1fr; } }
+@media (max-width: 880px) {
+	#more-list { grid-template-columns: 1fr; }
+	#more-list li + li { border-left: 0; }
+}
+@media (max-width: 680px) { /* pictures above the text, and no rails */
+	.rack { --rail: .9rem; --pad: .9rem; }
+	#projects-list li { grid-template: auto auto auto auto auto / 1fr auto; grid-template-areas: "cover cover" "name name" "text text" "work work" "date go"; background-image: none; padding-bottom: 1.200rem; }
+	#projects-list :is(h3, p, .disciplines, .date) { margin-left: 0; }
+	#projects-list h3 { padding-top: 1.100rem; }
+	.rack p { margin-top: .4rem; }
+	#projects-list p { margin-bottom: 0; }
+}
 
 @media (max-width: 600px) {
 	/* The display drops down below the keys. */
@@ -219,5 +227,5 @@ h2 { font-size: clamp(2.250rem, 4vw, 4rem); line-height: 1.1; margin-bottom: 1re
 @media (prefers-reduced-motion: reduce) {
 	html { scroll-behavior: auto; }
 	.drift { animation-play-state: paused; }
-	.key, .arrow, h3 span, .cover img, .address { transition: none; }
+	.key, .arrow, .go, .cover img, .address { transition: none; }
 }

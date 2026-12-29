@@ -1,5 +1,5 @@
 /* Project content. Strings are HTML.
- * The home page uses title, date (only the years are shown), summary, url and cover: one picture, shown at 8:5.
+ * The home page uses title, date (only the years are shown), summary, url, disciplines (what I did on it) and cover: one picture, shown at 8:5.
  * Projects without a cover go in the text-only row at the end.
  * Everything else isn't shown yet: it's kept for the project detail view.
  */
@@ -7,6 +7,7 @@ const PROJECTS = {
 	ilybyidiom: {
 		date: '2026',
 		summary: 'My startup\'s alarm and voice assistant for older Australians living alone.',
+		disciplines: ['Electronics', 'Firmware', 'Backend', 'Mobile app'],
 		cover: { src: 'imgs/projects/ily-cover.webp', alt: 'The ILY pendant and its voice assistant dock' },
 		facts: { Role: 'Co-founder, CTO', Built: 'Pendant, voice dock, mobile app', Stack: 'C++ on FreeRTOS, Rust, React Native', Status: 'Pre-orders open' },
 		title: 'ILY by Idiom', url: 'https://idiom.technology', logo: 'imgs/ily-logo.png',
@@ -37,6 +38,7 @@ const PROJECTS = {
 	lai: {
 		date: 'Aug 2025 – Dec 2025',
 		summary: 'Works out where a social media post was taken and pins it to a map.',
+		disciplines: ['Backend', 'Cloud hosting'],
 		cover: { src: 'imgs/projects/lai-cover.webp', alt: 'Sharing a food video to Lai, and saved places on its map' },
 		facts: { Role: 'Backend lead', Built: 'Mobile app that works out where a post was taken', Stack: 'React Native, Bun, MariaDB, AWS', Status: 'Released, service discontinued' },
 		title: 'Lai', url: 'https://apps.apple.com/au/app/lai/id6751134068', logo: 'imgs/lai-logo.webp',
@@ -58,6 +60,7 @@ const PROJECTS = {
 	postrax: {
 		date: '2024 – 2025',
 		summary: 'Scores yacht races using satellite trackers I designed and built.',
+		disciplines: ['Electronics', 'Hardware design', 'Firmware', 'Web app'],
 		cover: { src: 'imgs/projects/postrax-cover.webp', alt: 'A PosTrax tracker circuit board on a cutting mat' },
 		facts: { Role: 'Sole engineer', Built: 'Tracking hardware, embedded software, web app', Positioning: 'Custom RTK GNSS' },
 		title: 'PosTrax', url: 'https://postrax.com.au/', logo: 'imgs/projects/postrax-icon.webp', icon: 'M12 3v13M12 4l6.5 9.5H12M9.5 7.5 5.5 13.5h4M3.5 16.5h17L18 20.5H6z', // sailing boat
@@ -75,6 +78,7 @@ const PROJECTS = {
 	spektrum: {
 		date: '2026',
 		summary: 'Turns my RC transmitter into a Bluetooth joystick for drone simulators.',
+		disciplines: ['Electronics', 'Firmware'],
 		cover: { src: 'imgs/projects/spektrum-cover.webp', alt: 'A Spektrum DX8e transmitter beside the adapter on a breadboard, with a drone simulator on the monitor behind' },
 		facts: { Built: 'Wireless adapter and its firmware', Stack: 'C++ on Arduino Nano and ESP32', Updates: 'About 91 Hz' },
 		title: 'Spektrum Adapter', url: 'https://github.com/ju-lewis/spektrum-ble-adapter',
@@ -118,6 +122,7 @@ const PROJECTS = {
 	startbase: {
 		date: 'May 2023 – Nov 2025',
 		summary: 'Bookings, reminders and reviews in one place for small businesses.',
+		disciplines: ['Frontend', 'Backend', 'Cloud hosting'],
 		cover: { src: 'imgs/projects/startbase-cover.webp', alt: 'Startbase dashboard with a chart of bookings' },
 		facts: { Built: 'CRM and booking web app', Handles: 'Bookings, reminders, Google reviews, ad campaigns', Stack: 'React, Rust (Axum)' },
 		title: 'Startbase', url: 'https://startbase.site', icon: 'M6 5h12a2 2 0 0 1 2 2v11.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 3v4M16 3v4M4 10h16M9 15.2l2.2 2.2L15.2 13.2', // calendar

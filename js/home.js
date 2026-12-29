@@ -5,9 +5,12 @@ const years = p => { // 'Aug 2025 – Dec 2025' is just 2025
 };
 const project = ([id, p]) => `
 	<li id="${id}">
-		${p.cover ? `<div class="cover"><div><img src="${p.cover.src}" alt="${p.cover.alt}" loading="lazy"></div></div>` : ''}
-		<h3><a href="${p.url}" target="_blank" rel="noopener"><span>${p.title}</span></a></h3><span class="date"><i class="lamp${/now|Ongoing/.test(p.date) ? ' on' : ''}"></i>${years(p)}</span>
+		${p.cover ? `<div class="cover"><img src="${p.cover.src}" alt="${p.cover.alt}" loading="lazy"></div>` : ''}
+		<h3><a href="${p.url}" target="_blank" rel="noopener">${p.title}</a></h3>
 		<p>${p.summary}</p>
+		${p.disciplines ? `<div class="disciplines">${p.disciplines.map((d, i, all) => `<span>${d}${i < all.length - 1 ? ' /' : ''}</span>`).join(' ')}</div>` : ''}
+		<span class="date"><i class="lamp${/now|Ongoing/.test(p.date) ? ' on' : ''}"></i>${years(p)}</span>
+		<svg class="go" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 14.5l9-9M7 5.500h7.500V13"/></svg>
 	</li>`;
 const projects = Object.entries(PROJECTS);
 document.getElementById('projects-list').innerHTML = projects.filter(([, p]) => p.cover).map(project).join('');
