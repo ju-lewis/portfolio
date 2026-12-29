@@ -6,7 +6,7 @@
 const PROJECTS = {
 	ilybyidiom: {
 		date: '2026',
-		summary: 'My startup\'s alarm and voice assistant for older Australians living alone.',
+		summary: 'My startup\'s personal alarm and advanced voice assistant built with and for elderly Australians living at home.',
 		disciplines: ['Electronics', 'Firmware', 'Backend', 'Mobile app'],
 		cover: { src: 'imgs/projects/ily-cover.webp', alt: 'The ILY pendant and its voice assistant dock' },
 		facts: { Role: 'Co-founder, CTO', Built: 'Pendant, voice dock, mobile app', Stack: 'C++ on FreeRTOS, Rust, React Native', Status: 'Pre-orders open' },
@@ -37,7 +37,7 @@ const PROJECTS = {
 	},
 	lai: {
 		date: 'Aug 2025 – Dec 2025',
-		summary: 'Works out where a social media post was taken and pins it to a map.',
+		summary: 'Mobile app that works out where a social media post was taken and pins it to a map.',
 		disciplines: ['Backend', 'Cloud hosting'],
 		cover: { src: 'imgs/projects/lai-cover.webp', alt: 'Sharing a food video to Lai, and saved places on its map' },
 		facts: { Role: 'Backend lead', Built: 'Mobile app that works out where a post was taken', Stack: 'React Native, Bun, MariaDB, AWS', Status: 'Released, service discontinued' },
